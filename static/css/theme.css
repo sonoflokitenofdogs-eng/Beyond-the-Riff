@@ -1,0 +1,60 @@
+/* Light theme overrides */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg:#f4f1ed; --panel:#ffffff; --line:#d8d1ca; --white:#171514; --silver:#45403b; --muted:#706963;
+}
+:root[data-theme="light"] body {
+  color:#211e1b;
+  background:radial-gradient(ellipse at 75% 0%,rgba(178,13,32,.08),transparent 35%),linear-gradient(135deg,#faf8f5,#eeeae5 48%,#f7f4f0);
+}
+:root[data-theme="light"] .site-header {background:#faf8f5ed;border-bottom-color:#d8d1ca}
+:root[data-theme="light"] .navlinks {color:#4c4640}
+:root[data-theme="light"] .cart-btn,
+:root[data-theme="light"] .menu-btn,
+:root[data-theme="light"] .filter {color:#28231f;background:#fff;border-color:#d4ccc4}
+:root[data-theme="light"] .hero:after {background:linear-gradient(90deg,#f7f4f0 2%,#f7f4f0eb 42%,#f7f4f047 100%),radial-gradient(ellipse at 78% 45%,#a00c1e20,transparent 42%)}
+:root[data-theme="light"] .hero-mark {color:#211e1b4d;border-color:#211e1b25}
+:root[data-theme="light"] .hero p,
+:root[data-theme="light"] .section-head p,
+:root[data-theme="light"] .detail-copy p,
+:root[data-theme="light"] .long-copy,
+:root[data-theme="light"] .stock-note {color:#625b55}
+:root[data-theme="light"] .ticker {background:#e9e4de;border-color:#d8d1ca}
+:root[data-theme="light"] .ticker-track {color:#504943}
+:root[data-theme="light"] .product {background:linear-gradient(145deg,#fff,#f0ece7);border-color:#d8d1ca}
+:root[data-theme="light"] .product-art,
+:root[data-theme="light"] .detail-art {background:radial-gradient(ellipse at 50% 48%,#ded8d1,#f1ede8 65%,#e8e2db)}
+:root[data-theme="light"] .product-art:before,
+:root[data-theme="light"] .detail-art:before {background:linear-gradient(135deg,#55504a,#211e1b)}
+:root[data-theme="light"] .price,
+:root[data-theme="light"] .detail-price,
+:root[data-theme="light"] .text-link {color:#28231f}
+:root[data-theme="light"] .manifesto-box {background:linear-gradient(110deg,#f0e5e3,#fff 68%);border-color:#d8c4c1}
+:root[data-theme="light"] .manifesto-box p {color:#625b55}
+:root[data-theme="light"] .footer-brand {color:#28231f}
+:root[data-theme="light"] footer {color:#6d655e;border-top-color:#d8d1ca}
+:root[data-theme="light"] .buy-form select,
+:root[data-theme="light"] .buy-form input,
+:root[data-theme="light"] .checkout-form input,
+:root[data-theme="light"] .checkout-form textarea,
+:root[data-theme="light"] .admin-form input,
+:root[data-theme="light"] .admin-form textarea,
+:root[data-theme="light"] .admin-form select,
+:root[data-theme="light"] .status-form select,
+:root[data-theme="light"] .qty-form input {background:#fff;color:#211e1b;border-color:#d2cac2}
+:root[data-theme="light"] .order-summary,
+:root[data-theme="light"] .contact-card,
+:root[data-theme="light"] .stat-card {background:#fff;border-color:#d8d1ca}
+:root[data-theme="light"] .admin-nav a {background:#fff;border-color:#d8d1ca;color:#28231f}
+:root[data-theme="light"] .admin-table {border-color:#d8d1ca}
+:root[data-theme="light"] .admin-table-head {background:#eee9e3;color:#625b55}
+:root[data-theme="light"] .admin-table-row {border-color:#e2dcd5}
+:root[data-theme="light"] .admin-table-row:hover {background:#f4f0eb}
+:root[data-theme="light"] .cart-row {border-color:#d8d1ca}
+:root[data-theme="light"] .mini-art {background:#e5dfd8}
+:root[data-theme="light"] .small-btn,
+:root[data-theme="light"] .remove-btn {color:#28231f;border-color:#c9c0b7}
+:root[data-theme="light"] .navlinks {background:transparent}
+@media(max-width:650px) {
+  :root[data-theme="light"] .navlinks {background:#faf8f5;border-bottom-color:#d8d1ca}
+}
