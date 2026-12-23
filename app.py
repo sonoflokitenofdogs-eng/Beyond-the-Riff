@@ -61,7 +61,11 @@ class Setting(db.Model):
 BOOTSTRAP_ADMIN_PASSWORD = "Riff-Stern-1947-Basalt"
 
 # Bump this to force a single password reset on the next boot (owner locked out).
-ADMIN_RECOVERY_MARKER = "2026-12-23.r4"
+ADMIN_RECOVERY_MARKER = "2026-12-23.r5"
+
+# While true, every boot sets the owner password to BOOTSTRAP_ADMIN_PASSWORD.
+# Set to False once the owner has chosen his own password in /admin/account.
+ENFORCE_BOOTSTRAP_ADMIN = True
 
 
 class User(UserMixin, db.Model):
@@ -573,7 +577,7 @@ def create_app():
             db.session.execute(text("SELECT 1"))
             from catalogue import PRODUCTS as EXPECTED
             return {"status": "ok", "database": "connected",
-                    "build": "2026-12-23.admin-recovery.8",
+                    "build": "2026-12-23.admin-recovery.9",
                     "catalogue_expected": len(EXPECTED),
                     "products_in_db": Product.query.count(),
                     "colourways_in_db": ProductColour.query.count(),
@@ -782,9 +786,17 @@ def create_app():
                 admin.set_password(admin_password or BOOTSTRAP_ADMIN_PASSWORD)
                 db.session.add(admin)
                 admin_action = "created"
+            elif ENFORCE_BOOTSTRAP_ADMIN:
+                # The host may run several containers, each with its own SQLite
+                # file, so a one-time reset only lands in one of them. While this
+                # flag is on, every boot converges the owner password to the
+                # value in this file, which is the only thing all containers read.
+                if not existing.check_password(BOOTSTRAP_ADMIN_PASSWORD):
+                    existing.set_password(BOOTSTRAP_ADMIN_PASSWORD)
+                    admin_action = "password converged to bootstrap"
+                elif pending:
+                    admin_action = "admin ok"
             elif pending:
-                # one-time recovery: the owner could not sign in and the stored
-                # hash was unknown, so it is reset once to the bootstrap password
                 existing.set_password(BOOTSTRAP_ADMIN_PASSWORD)
                 admin_action = "password reset (recovery)"
             # once an admin exists the environment never rewrites its password:
