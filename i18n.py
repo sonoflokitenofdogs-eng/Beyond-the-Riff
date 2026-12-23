@@ -1,6 +1,16 @@
 """Bilingual chrome strings. Product content stays in the database as entered."""
 
 STRINGS = {
+    # --- colourways
+    "pdp_colour": ("Colour", "اللون"),
+    "filter_extras": ("Hoodies & extras", "هوديز وإكسسوارات"),
+    "fig_fallback": ("On-body view is coming for this piece", "صورة اللبس جاية لهذه القطعة"),
+    "view_label": ("Product view", "طريقة العرض"),
+    "err_colour": ("Pick a colour first.", "اختار اللون الأول."),
+    "view_photo": ("Photo", "الصورة"),
+    "view_figure": ("On the body", "على الشخصية"),
+    "fig_caption": ("Same print, on the body.", "نفس الطبعة، على الجسم."),
+    "cart_colour": ("Colour", "اللون"),
     # brand & meta
     "brand_full": ("Beyond the Riff", "بيوند ذا ريف"),
     "tagline": ("Wear the noise", "البس الصوت العالي"),
@@ -61,6 +71,8 @@ STRINGS = {
     "marquee_2": ("Built for the outsiders", "معمول للي بره الصف"),
     "marquee_3": ("Beyond the Riff", "بيوند ذا ريف"),
 
+    "marker_1": ("sixteen shirts, one drop.", "ستاشر تيشيرت، دروب واحد."),
+    "marker_2": ("printed in cairo.", "مطبوع في القاهرة."),
     "collection_kicker": ("The first release", "أول إصدار"),
     "collection_title": ("The collection", "المجموعة"),
     "collection_note": (
@@ -82,8 +94,8 @@ STRINGS = {
     ),
     "feature_link": ("Read the manifesto", "اقرأ البيان"),
 
-    "spec_1_title": ("240 gsm cotton", "قطن ٢٤٠ جرام"),
-    "spec_1_body": ("Heavy enough to hold a print, soft enough to live in.", "تقيل يمسك الطبعة، وطري تعيش فيه."),
+    "spec_1_title": ("Performance cotton", "قطن بيرفورمانس"),
+    "spec_1_body": ("Stretch that moves with you, and holds the print through the sweat.", "بيتمدد معاك، وبيمسك الطبعة مع العرق."),
     "spec_2_title": ("Water-based ink", "حبر مائي"),
     "spec_2_body": ("Small runs, so the print sits in the fabric and not on top of it.", "دفعات صغيرة، فالطبعة تدخل القماش مش تتحط فوقه."),
     "spec_3_title": ("Printed in Cairo", "مطبوع في القاهرة"),
@@ -108,8 +120,8 @@ STRINGS = {
     "acc_delivery": ("Delivery & returns", "التوصيل والاستبدال"),
     "acc_care": ("Care", "الغسيل"),
     "acc_fit_body": (
-        "Boxy fit, dropped shoulder, true to size. 240 gsm combed cotton, pre-shrunk. Take your usual size; size up for a looser cut.",
-        "قصّة بوكسي، كتف منزّل، ومقاسه مظبوط. قطن مُمشّط ٢٤٠ جرام، مش بينكمش. خد مقاسك المعتاد، وكبّر مقاس لو عايزه واسع.",
+        "Gym cut: the sleeve ends mid-bicep and narrows to the arm, the body tapers at the waist so it stays out of the way. Performance combed cotton with a little stretch, pre-shrunk. True to size; size up if you want it looser across the chest.",
+        "قصّة چيم: الكم بيقف على نص العضلة وبيلف على الدراع، والوسط مضايق شوية علشان ما يدايقكش في التمرين. قطن ممشط بيرفورمانس فيه مرونة بسيطة، مش بينكمش. مقاسه مظبوط؛ كبّر مقاس لو عايزه أوسع في الصدر.",
     ),
     "acc_print_body": (
         "Water-based screen print, printed in small runs. It sits inside the fabric, so it cracks only where you wear it, and only after years.",

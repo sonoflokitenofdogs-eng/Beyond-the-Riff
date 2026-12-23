@@ -24,9 +24,12 @@
         <div class="co__items">
           {% for item in order.items %}
             <div class="co__item">
+              {% if item.image_url %}
+                <div class="media"><img src="{{ item.image_url }}" alt="" width="1000" height="1250"></div>
+              {% endif %}
               <div class="co__item-name">
                 <b>{{ item.product_name }}</b>
-                <span>{{ t('cart_size') }} {{ item.size }} · ×{{ item.quantity }}</span>
+                <span>{{ t('cart_size') }} {{ item.size }}{% if item.colour %} · {{ t('cart_colour') }} {{ item.colour }}{% endif %} · ×{{ item.quantity }}</span>
               </div>
               <span class="mono">{{ (item.unit_price * item.quantity)|money }}</span>
             </div>

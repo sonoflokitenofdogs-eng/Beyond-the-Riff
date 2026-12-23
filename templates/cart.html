@@ -27,7 +27,7 @@
               </div>
 
               <div class="cart-row__main">
-                <span class="cart-row__meta">{{ t('cart_size') }} {{ item.size }}</span>
+                <span class="cart-row__meta">{{ t('cart_size') }} {{ item.size }}{% if item.colour %} · {{ t('cart_colour') }} {{ item.colour }}{% endif %}</span>
                 <h3 class="cart-row__name">{{ item.name }}</h3>
                 <span class="cart-row__meta">{{ item.price|money }}</span>
 

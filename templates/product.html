@@ -15,21 +15,36 @@
 
 <section class="section section--tight">
   <div class="wrap pdp">
-    <div class="pdp__media media {% if not product.image_url %}media--empty{% endif %}">
+    <div class="pdp__media-col">
+    <div class="pdp__media media {% if not product.image_url %}media--empty{% endif %}" data-viewer>
       {% if product.image_url %}
-        <img src="{{ product.image_url }}" alt="{{ product.name }}" width="1000" height="1250" fetchpriority="high">
+        <img data-photo src="{{ (colourways[0].image_url if colourways else '') or product.image_url }}" alt="{{ product.name }}" width="1000" height="1250" fetchpriority="high">
       {% else %}
         <span class="media__fallback">
           <strong>{{ product.name }}</strong>
           <span>{{ '%02d'|format(position) }} / {{ '%02d'|format(catalogue_size) }}</span>
         </span>
       {% endif %}
+      {% if colourways %}
+        <div class="pdp__figure" data-figure-wrap hidden>
+          <img data-body src="{{ (colourways[0].body_image if colourways else '') or product.image_url }}" alt="{{ product.name }} worn" loading="lazy">
+          <img data-body-next alt="" aria-hidden="true">
+        </div>
+      {% endif %}
       <span class="pdp__index">{{ '%02d'|format(position) }} / {{ '%02d'|format(catalogue_size) }}</span>
+    </div>
+    {% if colourways %}
+      <div class="viewswitch" role="tablist" aria-label="{{ t('view_label') }}">
+        <button type="button" class="viewswitch__btn is-on" data-view="photo" role="tab" aria-selected="true">{{ t('view_photo') }}</button>
+        <button type="button" class="viewswitch__btn" data-view="figure" role="tab" aria-selected="false">{{ t('view_figure') }}</button>
+      </div>
+    {% endif %}
     </div>
 
     <div class="pdp__info">
       <span class="kicker">{{ product.category }} — {{ t('hero_meta_1') }}</span>
       <h1 class="pdp__title">{{ product.name }}</h1>
+      <span class="marker">{{ t('marker_2') }}</span>
 
       <div class="pdp__price-row">
         <span class="pdp__price">{{ product.price|money }}</span>
@@ -39,8 +54,28 @@
       <p class="pdp__desc">{{ product.description or t('feature_lead') }}</p>
 
       {% if product.stock > 0 %}
-        <form method="post" action="{{ url_for('add_to_cart', product_id=product.id) }}" class="pdp__form" data-busy>
+        <form method="post" action="{{ url_for('add_to_cart', product_id=product.id) }}" class="pdp__form" data-busy
+            data-pdp{% if colourways %} data-colours="{{ colourways|map(attribute='name')|list|tojson }}"{% endif %}>
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div>
+            <div class="field__label">
+              <span>{{ t('pdp_colour') }}</span>
+              <span class="field__value" data-colour-name>{{ colourways[0].name if colourways else product.name }}</span>
+            </div>
+            <div class="swatches" data-swatches>
+              {% for c in colourways %}
+                <label class="swatch {% if loop.first %}is-on{% endif %}" style="--sw:{{ c.hex }}"
+                       data-colour="{{ c.name }}" data-hex="{{ c.hex }}"
+                       data-image="{{ c.image_url }}" data-stock="{{ c.stock }}"
+                       data-body="{{ c.body_image }}">
+                  <input type="radio" name="colour" value="{{ c.name }}" {% if loop.first %}checked{% endif %}>
+                  <span class="swatch__chip" aria-hidden="true"></span>
+                  <span class="swatch__name">{{ c.name }}</span>
+                </label>
+              {% endfor %}
+            </div>
+          </div>
 
           <div>
             <div class="field__label">
@@ -75,7 +110,8 @@
             </button>
           </div>
 
-          <p class="pdp__stock {% if product.stock <= 3 %}pdp__stock--low{% endif %}">
+          <p class="pdp__stock {% if product.stock <= 3 %}pdp__stock--low{% endif %}" data-stockline
+             data-in="{{ t('stock_in') }}" data-low="{{ t('stock_low') }}" data-out="{{ t('stock_out') }}">
             {% if product.stock <= 3 %}{{ t('stock_low') }} · {{ product.stock }}{% else %}{{ t('stock_in') }}{% endif %}
           </p>
         </form>

@@ -24,7 +24,7 @@
             <div class="order-card__items">
               {% for item in order.items[:3] %}
                 <span>
-                  <span>{{ item.product_name }} · {{ t('cart_size') }} {{ item.size }} · ×{{ item.quantity }}</span>
+                  <span>{{ item.product_name }} · {{ t('cart_size') }} {{ item.size }}{% if item.colour %} · {{ t('cart_colour') }} {{ item.colour }}{% endif %} · ×{{ item.quantity }}</span>
                   <span>{{ item.unit_price|money }}</span>
                 </span>
               {% endfor %}

@@ -2,7 +2,8 @@
 {% block content %}
 <section class="hero">
   <div class="hero__media media">
-    <img src="{{ url_for('static', filename='img/demo/hero.jpg') }}" alt="" width="1400" height="1750" fetchpriority="high">
+    <img class="hero-shot hero-shot--press" src="{{ url_for('static', filename='img/hero-frontman-press.jpg') }}" alt="A frontman in the Bone Choir tee, printed in one ink" width="1400" height="1749" fetchpriority="high">
+    <img class="hero-shot hero-shot--stage" src="{{ url_for('static', filename='img/hero-frontman.jpg') }}" alt="A frontman on stage in the Bone Choir tee" width="1400" height="1749">
   </div>
 
   <div class="hero__copy">
@@ -42,7 +43,10 @@
     <div class="shead">
       <span class="kicker">{{ t('collection_kicker') }}</span>
       <div class="shead__row">
-        <h2>{{ t('collection_title') }}</h2>
+        <div>
+          <h2>{{ t('collection_title') }}</h2>
+          <span class="marker">{{ t('marker_1') }}</span>
+        </div>
         <p class="shead__note">{{ t('collection_note') }}</p>
       </div>
     </div>
@@ -51,11 +55,14 @@
       <button type="button" class="filter is-active" data-filter="all" aria-pressed="true">{{ t('filter_all') }}</button>
       <button type="button" class="filter" data-filter="graphic" aria-pressed="false">{{ t('filter_graphic') }}</button>
       <button type="button" class="filter" data-filter="dark" aria-pressed="false">{{ t('filter_dark') }}</button>
+      <button type="button" class="filter" data-filter="extras" aria-pressed="false">{{ t('filter_extras') }}</button>
     </div>
 
     <div class="grid">
       {% for product in products %}
-        <article class="pcard" data-category="{{ product.category }}">
+        <article class="pcard" data-category="{{ product.category }}"
+                 data-shape="{{ 'hoodie' if 'hoodie' in product.slug else ('tote' if 'tote' in product.slug else 'tee') }}"
+                 style="--field: {{ product.colours[0].hex if product.colours else '#E7E0D2' }}">
           <a class="pcard__media media {% if not product.image_url %}media--empty{% endif %}"
              href="{{ url_for('product_detail', slug=product.slug) }}">
             {% if product.image_url %}

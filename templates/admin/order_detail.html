@@ -37,8 +37,11 @@
   <div class="table__head"><span>Item</span><span>Size</span><span>Qty</span><span>Price</span></div>
   {% for item in order.items %}
     <div class="table__row">
-      <span>{{ item.product_name }}</span>
-      <span>{{ item.size }}</span>
+      <span class="admin-line">
+        {% if item.image_url %}<img class="admin-line__thumb" src="{{ item.image_url }}" alt="" width="1000" height="1250">{% endif %}
+        {{ item.product_name }}
+      </span>
+      <span>{{ item.size }}{% if item.colour %} · {{ item.colour }}{% endif %}</span>
       <span>{{ item.quantity }}</span>
       <span>{{ item.unit_price|money }}</span>
     </div>

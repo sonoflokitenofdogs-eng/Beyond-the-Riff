@@ -72,4 +72,11 @@
 
   <button class="btn btn--primary" type="submit">Save product</button>
 </form>
+{% if product.id %}
+<form method="post" action="{{ url_for('admin_rebuild_body', product_id=product.id) }}" style="margin-top:14px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="btn btn--secondary" type="submit">Rebuild the on-body images</button>
+  <p class="field__hint" style="margin-top:8px">Re-cuts this product's garment from its image and re-renders the model wearing it, for every colourway.</p>
+</form>
+{% endif %}
 {% endblock %}

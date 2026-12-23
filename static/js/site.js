@@ -134,3 +134,172 @@ document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
   if (!input) return;
   input.addEventListener('change', function () { form.requestSubmit ? form.requestSubmit() : form.submit(); });
 });
+
+/* ---------------------------------------------- product colourways + character */
+(function () {
+  const form = document.querySelector('[data-pdp]');
+  if (!form) return;
+  const viewer = document.querySelector('[data-viewer]');
+  const photo = viewer && viewer.querySelector('[data-photo]');
+  const figWrap = document.querySelector('[data-figure-wrap]');
+  const swatches = Array.from(form.querySelectorAll('.swatch'));
+  const nameOut = form.querySelector('[data-colour-name]');
+  const stockLine = form.querySelector('[data-stockline]');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (!swatches.length) return;
+
+  const svg = figWrap && figWrap.querySelector('svg');
+  const soak = svg && svg.querySelector('[data-soak]');
+  const base = svg && svg.querySelector('[data-shirt-base]');
+  const inc = svg && svg.querySelector('[data-shirt-incoming]');
+  const art = svg && svg.querySelector('[data-shirt-art]');
+  const figEl = document.querySelector('[data-figure]');
+  const artLight = (figEl && figEl.dataset.artLight) || '';
+  const artDark = (figEl && figEl.dataset.artDark) || '';
+
+  const lum = (hex) => {
+    const h = hex.replace('#', '');
+    const n = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+    const r = parseInt(n.slice(0, 2), 16), g = parseInt(n.slice(2, 4), 16), b = parseInt(n.slice(4, 6), 16);
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  };
+
+  /* where the swatch sits, mapped into the drawing's own coordinates */
+  function originFor(el) {
+    if (!svg || !soak) return { cx: 230, cy: 500 };
+    const r = svg.getBoundingClientRect();
+    const b = el.getBoundingClientRect();
+    const vb = svg.viewBox.baseVal;
+    const scale = Math.min(r.width / vb.width, r.height / vb.height);
+    const ox = (r.width - vb.width * scale) / 2;
+    const oy = (r.height - vb.height * scale) / 2;
+    return {
+      cx: (b.left + b.width / 2 - r.left - ox) / scale,
+      cy: (b.top + b.height / 2 - r.top - oy) / scale,
+    };
+  }
+
+  function soakTo(hex, from) {
+    if (!soak || !inc || !base) return;
+    inc.setAttribute('fill', hex);
+    if (reduce.matches) { base.setAttribute('fill', hex); soak.setAttribute('r', '0'); return; }
+    soak.setAttribute('cx', from.cx);
+    soak.setAttribute('cy', from.cy);
+    const far = Math.max(
+      Math.hypot(from.cx - 90, from.cy - 190),
+      Math.hypot(from.cx - 370, from.cy - 190),
+      Math.hypot(from.cx - 90, from.cy - 500),
+      Math.hypot(from.cx - 370, from.cy - 500)
+    );
+    const target = far * 1.06;
+    const dur = 560;
+    const t0 = performance.now();
+    const ease = (t) => 1 - Math.pow(1 - t, 3);
+    function frame(now) {
+      const p = Math.min(1, (now - t0) / dur);
+      soak.setAttribute('r', (target * ease(p)).toFixed(1));
+      if (p < 1) { requestAnimationFrame(frame); }
+      else { base.setAttribute('fill', hex); soak.setAttribute('r', '0'); }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  const bodyImg = figWrap && figWrap.querySelector('[data-body]');
+  const bodyNext = figWrap && figWrap.querySelector('[data-body-next]');
+  let bodyTimer = null;
+
+  function swapBody(src, from) {
+    if (!bodyImg || !bodyNext || !src) return;
+    if (bodyImg.getAttribute('src') === src) return;
+    const r = figWrap.getBoundingClientRect();
+    const b = from ? from.getBoundingClientRect() : r;
+    const x = Math.max(0, Math.min(100, ((b.left + b.width / 2 - r.left) / r.width) * 100));
+    const y = Math.max(0, Math.min(100, ((b.top + b.height / 2 - r.top) / r.height) * 100));
+    bodyNext.src = src;
+    bodyNext.style.transition = 'none';
+    bodyNext.style.clipPath = `circle(0% at ${x}% ${y}%)`;
+    void bodyNext.offsetWidth;
+    bodyNext.style.transition = '';
+    requestAnimationFrame(() => { bodyNext.style.clipPath = `circle(150% at ${x}% ${y}%)`; });
+    clearTimeout(bodyTimer);
+    bodyTimer = setTimeout(() => {
+      bodyImg.src = src;
+      bodyNext.style.transition = 'none';
+      bodyNext.style.clipPath = `circle(0% at ${x}% ${y}%)`;
+    }, 580);
+  }
+
+  function swapPhoto(src) {
+    if (!photo || !src || photo.getAttribute('src') === src) return;
+    photo.style.opacity = '0';
+    const next = new Image();
+    next.onload = () => { photo.src = src; photo.style.opacity = '1'; };
+    next.onerror = () => { photo.style.opacity = '1'; };
+    next.src = src;
+  }
+
+  function select(el, animate) {
+    swatches.forEach((s) => s.classList.toggle('is-on', s === el));
+    const input = el.querySelector('input');
+    if (input) input.checked = true;
+    const hex = el.dataset.hex;
+    const stock = parseInt(el.dataset.stock || '0', 10);
+    if (nameOut) nameOut.textContent = el.dataset.colour;
+    if (stockLine) {
+      stockLine.classList.toggle('pdp__stock--low', stock > 0 && stock <= 3);
+      stockLine.classList.toggle('pdp__stock--out', stock === 0);
+      stockLine.textContent = stock === 0 ? stockLine.dataset.out
+        : (stock <= 3 ? stockLine.dataset.low + ' · ' + stock : stockLine.dataset.in);
+    }
+    const qty = form.querySelector('input[name="quantity"]');
+    if (qty) { qty.max = String(Math.min(10, stock || 1)); if (+qty.value > +qty.max) qty.value = qty.max; }
+    const addBtn = form.querySelector('button[type="submit"]');
+    if (addBtn) addBtn.disabled = stock === 0;
+    if (art) art.setAttribute('href', lum(hex) < 0.5 ? (artLight || '') : (artDark || ''));
+    const bodySrc = el.dataset.body;
+    if (bodySrc) swapBody(bodySrc, el);
+    if (animate) soakTo(hex, originFor(el));
+    else if (base) { base.setAttribute('fill', hex); if (soak) soak.setAttribute('r', '0'); }
+    swapPhoto(el.dataset.image);
+  }
+
+  swatches.forEach((el) => {
+    el.addEventListener('click', (e) => { e.preventDefault(); select(el, true); });
+    el.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); select(el, true); } });
+  });
+
+  const start = swatches.find((s) => s.classList.contains('is-on')) || swatches[0];
+  if (start && base) { base.setAttribute('fill', start.dataset.hex); if (art) art.setAttribute('href', lum(start.dataset.hex) < 0.5 ? (artLight || '') : (artDark || '')); }
+  /* first paint must agree with the swatch that is marked as on */
+  if (start) {
+    if (nameOut) nameOut.textContent = start.dataset.colour;
+    if (photo && start.dataset.image) photo.setAttribute('src', start.dataset.image);
+    if (bodyImg && start.dataset.body) bodyImg.setAttribute('src', start.dataset.body);
+    const st = parseInt(start.dataset.stock || '0', 10);
+    if (stockLine) {
+      stockLine.classList.toggle('pdp__stock--low', st > 0 && st <= 3);
+      stockLine.classList.toggle('pdp__stock--out', st === 0);
+      stockLine.textContent = st === 0 ? stockLine.dataset.out
+        : (st <= 3 ? stockLine.dataset.low + ' · ' + st : stockLine.dataset.in);
+    }
+    const add0 = form.querySelector('button[type="submit"]');
+    if (add0) add0.disabled = st === 0;
+  }
+
+  document.querySelectorAll('.viewswitch__btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const figure = btn.dataset.view === 'figure';
+      document.querySelectorAll('.viewswitch__btn').forEach((b) => {
+        const on = b === btn; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      if (figWrap) figWrap.hidden = !figure;
+      if (figure && bodyImg && !bodyImg.getAttribute('src')) {
+        const on = swatches.find((x) => x.classList.contains('is-on'));
+        if (on && on.dataset.body) bodyImg.src = on.dataset.body;
+      }
+      if (photo) photo.style.opacity = figure ? '0' : '1';
+      const fallback = viewer && viewer.querySelector('.media__fallback');
+      if (fallback) fallback.style.opacity = figure ? '0' : '1';
+    });
+  });
+})();

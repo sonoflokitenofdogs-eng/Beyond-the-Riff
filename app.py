@@ -95,6 +95,25 @@ class Product(db.Model):
     stock = db.Column(db.Integer, default=0)
     is_active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    colours = db.relationship("ProductColour", backref="product", cascade="all, delete-orphan",
+                              order_by="ProductColour.position", lazy=True)
+
+    def colour_for(self, name):
+        name = (name or "").strip().lower()
+        for colour in self.colours:
+            if colour.name.lower() == name:
+                return colour
+        return None
+
+
+class ProductColour(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    product_id = db.Column(db.Integer, db.ForeignKey("product.id"), nullable=False)
+    name = db.Column(db.String(40), nullable=False)
+    hex = db.Column(db.String(9), default="#161618")
+    image_url = db.Column(db.String(1000), default="")
+    stock = db.Column(db.Integer, default=0)
+    position = db.Column(db.Integer, default=0)
 
 
 class Order(db.Model):
@@ -116,8 +135,23 @@ class OrderItem(db.Model):
     product_id = db.Column(db.Integer, db.ForeignKey("product.id"), nullable=True)
     product_name = db.Column(db.String(160), nullable=False)
     size = db.Column(db.String(20), nullable=False)
+    colour = db.Column(db.String(40), default="")
     quantity = db.Column(db.Integer, nullable=False)
     unit_price = db.Column(db.Numeric(10, 2), nullable=False)
+
+    @property
+    def image_url(self):
+        # the photograph of the colourway that was actually bought
+        if not self.product_id:
+            return ""
+        product = db.session.get(Product, self.product_id)
+        if not product:
+            return ""
+        if self.colour and product.colours:
+            variant = product.colour_for(self.colour)
+            if variant and variant.image_url:
+                return variant.image_url
+        return product.image_url or ""
 
 
 @login_manager.user_loader
@@ -213,8 +247,23 @@ def create_app():
         catalogue = Product.query.filter_by(is_active=True).order_by(Product.created_at.desc()).all()
         position = [item.id for item in catalogue].index(product.id) + 1
         others = [item for item in catalogue if item.id != product.id][:3]
+        art_dark = f"static/img/art/{product.slug}-dark.png"
+        art_light = f"static/img/art/{product.slug}-light.png"
+        has_art = os.path.exists(os.path.join(app.root_path, art_light))
+        for colour in product.colours:
+            base = os.path.basename(colour.image_url or "").rsplit(".", 1)[0]
+            body = ""
+            for ext in (".jpg", ".png"):
+                candidate = f"static/img/body/body-{base}{ext}"
+                if base and os.path.exists(os.path.join(app.root_path, candidate)):
+                    body = candidate
+                    break
+            colour.body_image = f"/{body}" if body else ""
         return render_template("product.html", product=product, position=position,
-                               catalogue_size=len(catalogue), others=others)
+                               catalogue_size=len(catalogue), others=others,
+                               colourways=product.colours,
+                               art_dark=f"/{art_dark}" if has_art else "",
+                               art_light=f"/{art_light}" if has_art else "")
 
     @app.post("/cart/add/<int:product_id>")
     def add_to_cart(product_id):
@@ -225,17 +274,30 @@ def create_app():
         if size not in allowed_sizes:
             flash(t("err_size"), "error")
             return redirect(request.referrer or url_for("index"))
-        if product.stock < quantity:
+        if product.colours:
+            variant = product.colour_for(request.form.get("colour", ""))
+            if variant is None:
+                flash(t("err_colour"), "error")
+                return redirect(request.referrer or url_for("index"))
+            colour_name, colour_hex = variant.name, variant.hex or ""
+            available = variant.stock or 0
+            image_url = variant.image_url or product.image_url or ""
+        else:
+            colour_name, colour_hex = "", ""
+            available = product.stock or 0
+            image_url = product.image_url or ""
+        if available < quantity:
             flash(t("err_stock"), "error")
             return redirect(request.referrer or url_for("index"))
         cart = session.get("cart", {})
-        key = f"{product.id}:{size}"
+        key = f"{product.id}:{size}:{colour_name}"
         current_qty = int(cart.get(key, {}).get("quantity", 0))
-        if current_qty + quantity > product.stock:
+        if current_qty + quantity > available:
             flash(t("err_stock"), "error")
             return redirect(request.referrer or url_for("index"))
         cart[key] = {"product_id": product.id, "name": product.name, "price": str(product.price),
-                     "size": size, "quantity": current_qty + quantity, "image_url": product.image_url or ""}
+                     "size": size, "colour": colour_name, "colour_hex": colour_hex,
+                     "quantity": current_qty + quantity, "image_url": image_url, "stock": available}
         session["cart"] = cart
         flash(t("msg_added", name=product.name), "success")
         return redirect(request.referrer or url_for("index"))
@@ -263,7 +325,8 @@ def create_app():
                 try:
                     qty = max(1, min(int(request.form.get("quantity", 1)), 10))
                     product = db.session.get(Product, int(cart[key]["product_id"]))
-                    if not product or qty > product.stock:
+                    available = int(cart[key].get("stock", product.stock if product else 0))
+                    if not product or qty > available:
                         flash("Requested quantity is not available.", "error")
                     else:
                         cart[key]["quantity"] = qty
@@ -282,12 +345,14 @@ def create_app():
         for key, item in cart.items():
             product = db.session.get(Product, int(item["product_id"]))
             qty = int(item["quantity"])
-            if not product or not product.is_active or qty > product.stock:
+            variant = product.colour_for(item.get("colour")) if (product and product.colours) else None
+            available = variant.stock if variant else (product.stock if product else 0)
+            if not product or not product.is_active or qty > available:
                 flash(f"{item['name']} is no longer available in that quantity.", "error")
                 return redirect(url_for("cart"))
             price = Decimal(str(product.price))
             total += price * qty
-            lines.append((product, item["size"], qty, price))
+            lines.append((product, item["size"], item.get("colour", ""), qty, price, variant))
         if request.method == "POST":
             name = request.form.get("customer_name", "").strip()
             phone = request.form.get("phone", "").strip()
@@ -301,10 +366,13 @@ def create_app():
             if isinstance(current_user, Customer):
                 order.customer_id = current_user.id
             db.session.add(order)
-            for product, size, qty, price in lines:
-                product.stock -= qty
+            for product, size, colour_name, qty, price, _variant in lines:
+                variant = product.colour_for(colour_name) if product.colours else None
+                if variant:
+                    variant.stock = max(0, (variant.stock or 0) - qty)
+                product.stock = max(0, (product.stock or 0) - qty)
                 db.session.add(OrderItem(order=order, product_id=product.id, product_name=product.name,
-                                         size=size, quantity=qty, unit_price=price))
+                                         size=size, colour=colour_name, quantity=qty, unit_price=price))
             db.session.commit()
             session["cart"] = {}
             return render_template("order_success.html", order=order)
@@ -553,9 +621,33 @@ def create_app():
             product.is_active = request.form.get("is_active") == "on"
             db.session.add(product)
             db.session.commit()
+            # every save re-renders the on-body views, so a new upload just works
+            try:
+                from body_pipeline import rebuild
+                images = [product.image_url] + [c.image_url for c in product.colours if c.image_url]
+                for image in images:
+                    if image:
+                        rebuild(image)
+            except Exception:
+                pass
             flash("Product saved.", "success")
             return redirect(url_for("admin_products"))
         return render_template("admin/product_form.html", product=product)
+
+    @app.post("/admin/products/<int:product_id>/rebuild-body")
+    @admin_required
+    def admin_rebuild_body(product_id):
+        product = db.session.get(Product, product_id) or abort(404)
+        try:
+            from body_pipeline import rebuild
+            done = 0
+            for image in [product.image_url] + [c.image_url for c in product.colours if c.image_url]:
+                if image and rebuild(image):
+                    done += 1
+            flash(f"On-body views rebuilt for {done} image(s).", "success")
+        except Exception:
+            flash("Could not rebuild the on-body views for this product.", "error")
+        return redirect(url_for("admin_product_form", product_id=product.id))
 
     @app.post("/admin/products/<int:product_id>/delete")
     @admin_required
@@ -598,6 +690,10 @@ def create_app():
             if "customer_id" not in columns:
                 db.session.execute(text('ALTER TABLE "order" ADD COLUMN customer_id INTEGER'))
                 db.session.commit()
+            item_columns = [column["name"] for column in inspector.get_columns("order_item")]
+            if "colour" not in item_columns:
+                db.session.execute(text("ALTER TABLE order_item ADD COLUMN colour VARCHAR(40) DEFAULT ''"))
+                db.session.commit()
         except Exception:
             db.session.rollback()
         admin_username = os.getenv("ADMIN_USERNAME", "admin")
@@ -608,16 +704,17 @@ def create_app():
             db.session.add(admin)
             db.session.commit()
         if Product.query.count() == 0:
-            seed = [
-                ("Rebel Soul Tee", "rebel-soul-tee", "A statement graphic tee for the ones who never blend in.", "graphic", 650, "S,M,L,XL,XXL", 20, "/static/img/demo/tee-04.jpg"),
-                ("Crimson Ritual Tee", "crimson-ritual-tee", "Dark artwork. Heavy attitude. Everyday fit.", "graphic", 720, "S,M,L,XL,XXL", 15, "/static/img/demo/tee-03.jpg"),
-                ("Midnight Reign Tee", "midnight-reign-tee", "A clean dark classic for after-hours energy.", "dark", 590, "S,M,L,XL", 18, "/static/img/demo/tee-02.jpg"),
-                ("Iron Discipline Tee", "iron-discipline-tee", "Built for strength, sound and individuality.", "dark", 680, "S,M,L,XL,XXL", 12, "/static/img/demo/tee-01.jpg"),
-            ]
-            for name, slug, desc, category, price, sizes, stock, image_url in seed:
-                db.session.add(Product(name=name, slug=slug, description=desc, category=category,
-                                       price=price, sizes=sizes, stock=stock, is_active=True,
-                                       image_url=image_url))
+            from catalogue import PRODUCTS as SEED_PRODUCTS
+            for entry in SEED_PRODUCTS:
+                product = Product(name=entry["name"], slug=entry["slug"], description=entry["description"],
+                                  category=entry["category"], price=entry["price"], sizes=entry["sizes"],
+                                  stock=entry["stock"], is_active=True, image_url=entry["image"])
+                db.session.add(product)
+                db.session.flush()
+                for i, colour in enumerate(entry["colours"]):
+                    db.session.add(ProductColour(product_id=product.id, name=colour["name"],
+                                                 hex=colour["hex"], image_url=colour["image"],
+                                                 stock=colour["stock"], position=i))
             db.session.commit()
     return app
 

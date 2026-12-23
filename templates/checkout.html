@@ -58,16 +58,17 @@
         <span class="panel__title">{{ t('co_summary') }}</span>
 
         <div class="co__items">
-          {% for product, size, qty, price in lines %}
+          {% for product, size, colour, qty, price, variant in lines %}
+            {% set shot = (variant.image_url if variant and variant.image_url else product.image_url) %}
             <div class="co__item">
-              <div class="media {% if not product.image_url %}media--empty{% endif %}">
-                {% if product.image_url %}
-                  <img src="{{ product.image_url }}" alt="" width="1000" height="1250">
+              <div class="media {% if not shot %}media--empty{% endif %}">
+                {% if shot %}
+                  <img src="{{ shot }}" alt="" width="1000" height="1250">
                 {% endif %}
               </div>
               <div class="co__item-name">
                 <b>{{ product.name }}</b>
-                <span>{{ t('cart_size') }} {{ size }} · ×{{ qty }}</span>
+                <span>{{ t('cart_size') }} {{ size }}{% if colour %} · {{ t('cart_colour') }} {{ colour }}{% endif %} · ×{{ qty }}</span>
               </div>
               <span class="mono">{{ (price * qty)|money }}</span>
             </div>

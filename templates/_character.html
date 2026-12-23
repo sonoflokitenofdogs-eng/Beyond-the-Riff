@@ -1,0 +1,57 @@
+{# 2D character: the shirt is a recolourable layer, the print sits on the chest #}
+<div class="fig" data-figure data-art-light="{{ art_light }}" data-art-dark="{{ art_dark }}">
+  <svg class="fig__svg" viewBox="0 0 460 660" role="img" aria-label="{{ product.name }}">
+    <defs>
+      <path id="shirtPath-{{ product.id }}" d="M168 202 C182 188 202 182 230 182 C258 182 278 188 292 202 C316 210 334 236 344 282 C346 292 342 300 332 302 C322 304 314 298 312 288 L308 448 C300 458 160 458 152 448 L148 288 C146 298 138 304 128 302 C118 300 114 292 116 282 C126 236 144 210 168 202 Z"/>
+      <clipPath id="shirtClip-{{ product.id }}"><use href="#shirtPath-{{ product.id }}"/></clipPath>
+      <clipPath id="chestClip-{{ product.id }}"><rect x="176" y="248" width="108" height="112" rx="2"/></clipPath>
+      <filter id="soakEdge-{{ product.id }}" x="-25%" y="-25%" width="150%" height="150%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="3" seed="9" result="n"/>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="18" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <mask id="soakMask-{{ product.id }}" maskUnits="userSpaceOnUse" x="0" y="0" width="460" height="660">
+        <rect x="0" y="0" width="460" height="660" fill="#000"/>
+        <circle data-soak cx="230" cy="500" r="0" fill="#fff" filter="url(#soakEdge-{{ product.id }})"/>
+      </mask>
+      <pattern id="dots-{{ product.id }}" width="7" height="7" patternUnits="userSpaceOnUse">
+        <circle cx="1.7" cy="1.7" r="1.5" fill="currentColor"/>
+      </pattern>
+    </defs>
+
+    <g class="fig__back">
+      <circle class="fig__halo" cx="232" cy="238" r="170"/>
+      <circle class="fig__dots" cx="232" cy="238" r="170" fill="url(#dots-{{ product.id }})"/>
+      <path class="fig__reg" d="M232 28v18M232 470v18M20 238h18M426 238h18"/>
+      <path class="fig__ground" d="M74 612H386"/>
+      <text class="fig__tick" x="74" y="636">{{ '%02d'|format(position) }} / {{ '%02d'|format(catalogue_size) }}</text>
+    </g>
+
+    <g class="fig__body" transform="translate(28 18) scale(0.88)">
+      <path class="fig__trouser" d="M178 446 L172 588 L214 588 L222 446 Z"/>
+      <path class="fig__trouser" d="M238 446 L246 588 L288 588 L282 446 Z"/>
+      <path class="fig__shoe" d="M158 586 h58 v14 a7 7 0 0 1 -7 7 h-51 a7 7 0 0 1 -7 -7 Z"/>
+      <path class="fig__shoe" d="M244 586 h58 l7 7 v7 a7 7 0 0 1 -7 7 h-51 a7 7 0 0 1 -7 -7 Z"/>
+      <path class="fig__skin" d="M124 296 q-12 40 -8 78 q1 14 15 14 q14 0 15 -14 q-2 -40 4 -70 Z"/>
+      <path class="fig__skin" d="M336 296 q12 40 8 78 q-1 14 -15 14 q-14 0 -15 -14 q2 -40 -4 -70 Z"/>
+      <circle class="fig__hand" cx="131" cy="398" r="15"/>
+      <circle class="fig__hand" cx="329" cy="398" r="15"/>
+      <path class="fig__skin" d="M212 154 h36 v38 h-36 Z"/>
+      <ellipse class="fig__skin" cx="230" cy="118" rx="44" ry="50"/>
+      <path class="fig__hair" d="M186 116 q0 -54 44 -54 q44 0 44 54 q-8 -18 -20 -22 q-16 12 -38 6 q-18 -4 -30 16 Z"/>
+      <path class="fig__face" d="M210 112 h11M239 112 h11M220 138 h20"/>
+      <use class="fig__shirt" data-shirt-base href="#shirtPath-{{ product.id }}" fill="#161618"/>
+      <use class="fig__shirt" data-shirt-incoming href="#shirtPath-{{ product.id }}" fill="#161618"
+           mask="url(#soakMask-{{ product.id }})"/>
+      <g clip-path="url(#shirtClip-{{ product.id }})">
+
+        {% if art_light %}
+        <image data-shirt-art href="{{ art_light }}" x="176" y="248" width="108" height="112"
+               clip-path="url(#chestClip-{{ product.id }})" preserveAspectRatio="xMidYMid meet"/>
+        {% endif %}
+      </g>
+      <use class="fig__shirt-ink" href="#shirtPath-{{ product.id }}"/>
+      <path class="fig__collar" d="M206 186 q24 22 48 0" fill="none"/>
+    </g>
+  </svg>
+  <span class="fig__caption">{{ t('fig_caption') }}</span>
+</div>
