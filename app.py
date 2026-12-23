@@ -9,6 +9,7 @@ from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
 from flask_wtf.csrf import CSRFProtect
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
 from sqlalchemy import text
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
@@ -97,6 +98,7 @@ def create_app():
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=os.getenv("COOKIE_SECURE", "false").lower() == "true",
+        MAX_CONTENT_LENGTH=5 * 1024 * 1024,
     )
     db.init_app(app)
     login_manager.init_app(app)
@@ -318,7 +320,21 @@ def create_app():
             product.description = request.form.get("description", "").strip()
             product.category = request.form.get("category", "graphic")
             product.price = price
-            product.image_url = request.form.get("image_url", "").strip()
+            uploaded_image = request.files.get("product_image")
+            if uploaded_image and uploaded_image.filename:
+                allowed_extensions = {"jpg", "jpeg", "png", "webp"}
+                safe_name = secure_filename(uploaded_image.filename)
+                extension = safe_name.rsplit(".", 1)[-1].lower() if "." in safe_name else ""
+                if extension not in allowed_extensions:
+                    flash("Use a JPG, PNG or WEBP product image.", "error")
+                    return render_template("admin/product_form.html", product=product)
+                upload_dir = os.path.join(app.root_path, "static", "uploads")
+                os.makedirs(upload_dir, exist_ok=True)
+                filename = f"{secrets.token_hex(16)}.{extension}"
+                uploaded_image.save(os.path.join(upload_dir, filename))
+                product.image_url = url_for("static", filename=f"uploads/{filename}")
+            elif request.form.get("image_url", "").strip():
+                product.image_url = request.form.get("image_url", "").strip()
             product.sizes = request.form.get("sizes", "S,M,L,XL").strip()
             product.stock = stock
             product.is_active = request.form.get("is_active") == "on"

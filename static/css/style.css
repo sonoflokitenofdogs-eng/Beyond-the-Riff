@@ -35,3 +35,17 @@ footer{padding:38px 0;color:#777;font-size:11px;border-top:1px solid var(--line)
 .admin-account-form { max-width:560px; margin-top:22px; }
 .admin-account-form label { display:block; margin-bottom:18px; }
 .admin-account-form input { width:100%; margin-top:8px; }
+
+
+.site-tools{display:flex;align-items:center;gap:8px}.tool-btn{min-height:40px;padding:0 12px;border:1px solid #383838;background:#121212;color:#eee;cursor:pointer;font:600 12px Oswald}
+.upload-preview{display:grid;gap:8px;color:#999;font:600 10px Oswald;letter-spacing:.12em}.upload-preview img{width:150px;height:150px;object-fit:cover;border:1px solid #444}
+html[data-theme="light"] body{color:#202020;background:#f4f1ee}html[data-theme="light"] .site-header{background:#ffffffed;border-bottom-color:#ddd}html[data-theme="light"] .navlinks{color:#444}
+html[data-theme="light"] .cart-btn,html[data-theme="light"] .tool-btn{background:#fff;color:#222;border-color:#ccc}html[data-theme="light"] .ticker{background:#e8e4e1}html[data-theme="light"] .ticker-track{color:#444}
+html[data-theme="light"] .product{background:linear-gradient(145deg,#fff,#eee);border-color:#ddd}html[data-theme="light"] .product-art{background:radial-gradient(ellipse at 50% 48%,#ddd,#f1f1f1 75%)}
+html[data-theme="light"] .product-art:before,html[data-theme="light"] .detail-art:before{background:linear-gradient(135deg,#aaa,#eee)}html[data-theme="light"] .product h3 a,html[data-theme="light"] .price,html[data-theme="light"] .text-link,html[data-theme="light"] .detail-price{color:#222}
+html[data-theme="light"] .section-head p,html[data-theme="light"] .detail-copy p,html[data-theme="light"] .long-copy,html[data-theme="light"] .stock-note{color:#555}html[data-theme="light"] .filter{background:#fff;color:#444;border-color:#ccc}
+html[data-theme="light"] .manifesto-box{background:linear-gradient(110deg,#f1e5e5,#fff);border-color:#d8bfc2}html[data-theme="light"] .manifesto-box p{color:#555}
+html[data-theme="light"] .detail-art,html[data-theme="light"] .order-summary,html[data-theme="light"] .contact-card{background:#eee;border-color:#ccc}
+html[data-theme="light"] .buy-form select,html[data-theme="light"] .buy-form input,html[data-theme="light"] .checkout-form input,html[data-theme="light"] .checkout-form textarea{background:#fff;color:#222;border-color:#ccc}
+html[dir="rtl"] body{font-family:Tahoma,Arial,sans-serif}html[dir="rtl"] .navlinks,html[dir="rtl"] .footer-links,html[dir="rtl"] .eyebrow{letter-spacing:0}
+@media(max-width:650px){.site-tools{gap:5px}.tool-btn{padding:0 8px;min-height:38px}.cart-btn{font-size:10px}}
