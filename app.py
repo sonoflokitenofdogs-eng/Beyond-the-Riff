@@ -1,4 +1,5 @@
 import os
+import secrets
 from datetime import datetime
 from decimal import Decimal
 from functools import wraps
@@ -9,10 +10,13 @@ from flask_login import LoginManager, UserMixin, login_user, logout_user, login_
 from flask_wtf.csrf import CSRFProtect
 from werkzeug.security import generate_password_hash, check_password_hash
 from sqlalchemy import text
+from flask_limiter import Limiter
+from flask_limiter.util import get_remote_address
 
 db = SQLAlchemy()
 login_manager = LoginManager()
 csrf = CSRFProtect()
+limiter = Limiter(key_func=get_remote_address, default_limits=[])
 
 
 def database_uri():
@@ -86,7 +90,7 @@ def admin_required(view):
 def create_app():
     app = Flask(__name__)
     app.config.update(
-        SECRET_KEY=os.getenv("SECRET_KEY", "change-this-secret-before-deploying"),
+        SECRET_KEY=os.getenv("SECRET_KEY") or secrets.token_hex(32),
         SQLALCHEMY_DATABASE_URI=database_uri(),
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         SQLALCHEMY_ENGINE_OPTIONS={"pool_pre_ping": True},
@@ -99,6 +103,8 @@ def create_app():
     login_manager.login_view = "admin_login"
     login_manager.login_message = "Please sign in to access the admin area."
     csrf.init_app(app)
+    limiter.init_app(app)
+    login_manager.session_protection = "strong"
 
     @app.context_processor
     def inject_cart_count():
@@ -225,13 +231,15 @@ def create_app():
             return {"status": "error", "database": "unavailable"}, 503
 
     @app.route("/admin/login", methods=["GET", "POST"])
+    @limiter.limit("5 per minute; 20 per hour", methods=["POST"])
     def admin_login():
         if current_user.is_authenticated:
             return redirect(url_for("admin_dashboard"))
         if request.method == "POST":
             user = User.query.filter_by(username=request.form.get("username", "").strip()).first()
             if user and user.check_password(request.form.get("password", "")):
-                login_user(user)
+                session.clear()
+                login_user(user, remember=False, fresh=True)
                 return redirect(url_for("admin_dashboard"))
             flash("Incorrect username or password.", "error")
         return render_template("admin/login.html")
@@ -242,6 +250,30 @@ def create_app():
         logout_user()
         flash("You have been signed out.", "success")
         return redirect(url_for("index"))
+
+    @app.route("/admin/account", methods=["GET", "POST"])
+    @admin_required
+    def admin_account():
+        if request.method == "POST":
+            current_password = request.form.get("current_password", "")
+            new_password = request.form.get("new_password", "")
+            confirm_password = request.form.get("confirm_password", "")
+            if not current_user.check_password(current_password):
+                flash("Current password is incorrect.", "error")
+            elif len(new_password) < 12:
+                flash("New password must be at least 12 characters long.", "error")
+            elif new_password != confirm_password:
+                flash("New password confirmation does not match.", "error")
+            elif current_user.check_password(new_password):
+                flash("Choose a password different from your current password.", "error")
+            else:
+                current_user.set_password(new_password)
+                db.session.commit()
+                session.clear()
+                login_user(current_user, remember=False, fresh=True)
+                flash("Your admin password has been updated.", "success")
+                return redirect(url_for("admin_account"))
+        return render_template("admin/account.html")
 
     @app.route("/admin")
     @admin_required

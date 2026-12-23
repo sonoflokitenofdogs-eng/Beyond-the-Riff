@@ -2,6 +2,6 @@
 {% block content %}<section class="admin-section"><div class="wrap">
   <div class="admin-top"><div><div class="section-kicker">Store control</div><h1 class="page-title">Admin Panel</h1></div>
   <form method="post" action="{{ url_for('admin_logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="small-btn">SIGN OUT</button></form></div>
-  <nav class="admin-nav"><a href="{{ url_for('admin_dashboard') }}">Overview</a><a href="{{ url_for('admin_products') }}">Products</a><a href="{{ url_for('admin_orders') }}">Orders</a></nav>
+  <nav class="admin-nav"><a href="{{ url_for('admin_dashboard') }}">Overview</a><a href="{{ url_for('admin_products') }}">Products</a><a href="{{ url_for('admin_orders') }}">Orders</a><a href="{{ url_for('admin_account') }}">Account &amp; Security</a></nav>
   {% block admin_content %}{% endblock %}
 </div></section>{% endblock %}
