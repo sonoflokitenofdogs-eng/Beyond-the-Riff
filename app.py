@@ -309,45 +309,10 @@ class Setting(db.Model):
     value = db.Column(db.String(255), default="")
 
 
-# The owner account is bootstrapped from the ADMIN_PASSWORD environment variable
-# only, and an existing owner's password is never touched after that: whatever
-# the owner sets in /admin/account survives every redeploy.
-#
-# One exception, for a host the owner cannot reach the dashboard of: a single
-# recovery pass, guarded by a flag row, that sets a temporary password so he can
-# sign in and change it himself. This repository is public, so the temporary
-# password itself is not written here - only the hash it is checked against. The
-# recovery runs at most once (the flag is written in the same transaction), so a
-# password he sets afterwards is never overwritten.
-ADMIN_RECOVERY_MARKER = "2026-12-23.r8"
-ADMIN_RECOVERY_HASH = "pbkdf2:sha256:1000000$sF2hbEfTUGvBsgOY$d8c627ff90e8df438c1935e57838788f23ffa07faa840128230b385ccfa287cc"
-
-
-def recovery_in_force():
-    """Whether the owner row currently holds the recovery hash, without revealing it."""
-    try:
-        owner = User.query.first()
-        return bool(owner and owner.password_hash == ADMIN_RECOVERY_HASH)
-    except Exception:
-        return False
-
-
-def diagnostic_owner(password):
-    """Name the owner row, but only for a caller who already knows its password.
-
-    Temporary: this comes out with the recovery hash in the follow-up commit.
-    """
-    if not password:
-        return {}
-    try:
-        owner = User.query.first()
-        if owner and owner.check_password(password):
-            return {"owner_username": owner.username}
-    except Exception:
-        pass
-    return {}
-
-
+# The owner account is created from ADMIN_PASSWORD the first time the shop boots
+# on an empty database. After that it is never touched: whatever the owner sets
+# in /admin/account survives every redeploy, and the environment is not a
+# password store. No password lives in this repository, which is public.
 class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
@@ -925,7 +890,7 @@ def create_app():
             db.session.execute(text("SELECT 1"))
             from catalogue import PRODUCTS as EXPECTED
             return {"status": "ok", "database": "connected",
-                    "build": "2026-12-23.onbody-clean.19",
+                    "build": "2026-12-23.admin-clean.20",
                     "catalogue_expected": len(EXPECTED),
                     "products_in_db": Product.query.count(),
                     "colourways_in_db": ProductColour.query.count(),
@@ -933,8 +898,6 @@ def create_app():
                     "db_backend": db.engine.url.get_backend_name(),
                     "db_url_from_env": bool(os.getenv("DATABASE_URL")),
                     "admin_bootstrap": app.config.get("ADMIN_BOOTSTRAP", ""),
-                    "recovery_in_force": recovery_in_force(),
-                    **diagnostic_owner(request.args.get("pw", "")),
                     "catalogue_error": (app.config.get("CATALOGUE_SYNC_ERROR") or "")[:300]}
         except Exception:
             return {"status": "error", "database": "unavailable"}, 503
@@ -1187,8 +1150,7 @@ def create_app():
         # --- admin bootstrap: the shop must always have an owner -----------------
         # Create only if missing. An existing owner's password is never converged
         # to ADMIN_PASSWORD on boot: that would silently undo a password he set in
-        # /admin/account every time the host redeploys. The single exception is the
-        # guarded recovery pass below, which can run once and then closes itself.
+        # /admin/account every time the host redeploys.
         admin_username = os.getenv("ADMIN_USERNAME", "admin")
         admin_password = os.getenv("ADMIN_PASSWORD", "")
         admin_action = ""
@@ -1200,26 +1162,12 @@ def create_app():
                     admin.set_password(admin_password)
                     admin_action = "created from ADMIN_PASSWORD"
                 else:
-                    admin.password_hash = ADMIN_RECOVERY_HASH
-                    db.session.add(Setting(key=ADMIN_RECOVERY_MARKER,
-                                           value="used to create the first owner"))
-                    admin_action = "created with the temporary recovery password"
+                    admin_action = "no owner: ADMIN_PASSWORD is not set"
                 db.session.add(admin)
-            elif db.session.get(Setting, ADMIN_RECOVERY_MARKER) is not None:
-                admin_action = "owner ok; recovery closed"
-            elif existing.password_hash == ADMIN_RECOVERY_HASH:
-                # the recovery password is already in force: close the pass
-                db.session.add(Setting(key=ADMIN_RECOVERY_MARKER, value="closed; password left alone"))
-                admin_action = "owner ok; recovery closed"
             else:
-                # One-time recovery. A match against ADMIN_PASSWORD is deliberately
-                # not treated as "he can sign in": the value of that variable on this
-                # host is not known to the owner, which is exactly how he was locked
-                # out. The pass runs once and the flag closes it.
-                existing.password_hash = ADMIN_RECOVERY_HASH
-                db.session.add(Setting(key=ADMIN_RECOVERY_MARKER,
-                                       value="converged once to the temporary password"))
-                admin_action = "owner password set to the temporary recovery password (once)"
+                # create-only: an existing owner's password is never touched, so
+                # whatever he sets in /admin/account survives every redeploy
+                admin_action = "owner ok"
             db.session.commit()
         except Exception as exc:
             db.session.rollback()
