@@ -123,6 +123,14 @@ STRINGS = {
         "Gym cut: the sleeve ends mid-bicep and narrows to the arm, the body tapers at the waist so it stays out of the way. Performance combed cotton with a little stretch, pre-shrunk. True to size; size up if you want it looser across the chest.",
         "قصّة چيم: الكم بيقف على نص العضلة وبيلف على الدراع، والوسط مضايق شوية علشان ما يدايقكش في التمرين. قطن ممشط بيرفورمانس فيه مرونة بسيطة، مش بينكمش. مقاسه مظبوط؛ كبّر مقاس لو عايزه أوسع في الصدر.",
     ),
+    "acc_fit_hoodie": (
+        "Boxy gym fit: dropped shoulder, wide through the body, ribbed cuff and hem that sit at the wrist and the hip. Heavy brushed fleece with a little stretch, pre-shrunk. True to size; size up for a looser drape.",
+        "قصّة چيم واسعة: كتف مسدول، واسع في الجسم، والكفّة والخصر مظبوطين على الرسغ والوسط. فليس ثقيل ممشط فيه مرونة بسيطة، مش بينكمش. مقاسه مظبوط؛ كبّر مقاس لو عايزه أوسع.",
+    ),
+    "acc_fit_tote": (
+        "Heavy cotton canvas, boxed base, handles long enough to carry on the shoulder. Holds a laptop, a towel and a change of clothes without a crease in the print.",
+        "قماش كانفس قطن تقيل، قاعدة مبططة، واليد طويلة تتشال على الكتف. شايل لاب توب وفوطة وهدوم تغيير من غير ما الطبعة تتكسر.",
+    ),
     "acc_print_body": (
         "Water-based screen print, printed in small runs. It sits inside the fabric, so it cracks only where you wear it, and only after years.",
         "طبعة سلك سكرين بحبر مائي، بدفعات صغيرة. الطبعة جوه القماش، فبتتشقق بس في مكان الحركة، وبعد سنين.",

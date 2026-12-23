@@ -229,6 +229,41 @@ document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
     }, 580);
   }
 
+  const thumbsWrap = document.querySelector('[data-thumbs]');
+
+  function renderThumbs(list) {
+    if (!thumbsWrap) return;
+    thumbsWrap.innerHTML = '';
+    if (!list || list.length < 2) { thumbsWrap.hidden = true; return; }
+    thumbsWrap.hidden = false;
+    list.forEach((src, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pdp__thumb' + (i === 0 ? ' is-on' : '');
+      b.dataset.src = src;
+      const img = document.createElement('img');
+      img.src = src; img.alt = ''; img.loading = 'lazy';
+      b.appendChild(img);
+      thumbsWrap.appendChild(b);
+    });
+  }
+
+  function markThumb(src) {
+    if (!thumbsWrap) return;
+    thumbsWrap.querySelectorAll('.pdp__thumb').forEach((t) => {
+      t.classList.toggle('is-on', t.dataset.src === src);
+    });
+  }
+
+  if (thumbsWrap) {
+    thumbsWrap.addEventListener('click', (e) => {
+      const btn = e.target.closest('.pdp__thumb');
+      if (!btn) return;
+      swapPhoto(btn.dataset.src);
+      markThumb(btn.dataset.src);
+    });
+  }
+
   function swapPhoto(src) {
     if (!photo || !src || photo.getAttribute('src') === src) return;
     photo.style.opacity = '0';
@@ -260,6 +295,9 @@ document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
     if (bodySrc) swapBody(bodySrc, el);
     if (animate) soakTo(hex, originFor(el));
     else if (base) { base.setAttribute('fill', hex); if (soak) soak.setAttribute('r', '0'); }
+    let gallery = [];
+    try { gallery = JSON.parse(el.dataset.gallery || '[]'); } catch (err) { gallery = []; }
+    renderThumbs(gallery);
     swapPhoto(el.dataset.image);
   }
 

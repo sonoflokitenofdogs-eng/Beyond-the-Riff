@@ -44,12 +44,42 @@
   </label>
 
   <label class="field">
+    <span class="field__label">Garment <span class="opt">sets the fit &amp; fabric text on the page</span></span>
+    <select class="select" name="garment">
+      <option value="tee" {% if product.garment in (None, '', 'tee') %}selected{% endif %}>Tee</option>
+      <option value="hoodie" {% if product.garment == 'hoodie' %}selected{% endif %}>Hoodie</option>
+      <option value="tote" {% if product.garment == 'tote' %}selected{% endif %}>Tote / bag</option>
+    </select>
+  </label>
+
+  <label class="field">
+    <span class="field__label">Fit &amp; fabric <span class="opt">optional — leave empty to use the text for the garment above</span></span>
+    <textarea class="textarea" name="fit_note" rows="3" placeholder="">{{ product.fit_note or '' }}</textarea>
+  </label>
+
+  <label class="field">
     <span class="field__label">Colours <span class="opt">comma separated, e.g. Black, Bone, Rust</span></span>
     <input class="input" type="text" name="colours" value="{{ (product.colours | map(attribute='name') | join(', ')) if product.id and product.colours else '' }}" placeholder="Black">
   </label>
 
+  {% if product.id and product.colours %}
+    <div class="field">
+      <span class="field__label">A photograph for each colour <span class="opt">optional — without one the colour shows the main photograph</span></span>
+      <div class="colour-photos">
+        {% for c in product.colours %}
+          <div class="colour-photo">
+            <span class="colour-photo__chip" style="--sw:{{ c.hex }}" aria-hidden="true"></span>
+            <span class="colour-photo__name">{{ c.name }}</span>
+            {% if c.image_url %}<img src="{{ c.image_url }}" alt="{{ c.name }}">{% else %}<span class="colour-photo__none">no photograph</span>{% endif %}
+            <input class="input" type="file" name="colour_photo__{{ c.name }}" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  {% endif %}
+
   <label class="field">
-    <span class="field__label">Upload image <span class="opt">JPG, PNG or WEBP, max 5 MB</span></span>
+    <span class="field__label">Main photograph <span class="opt">JPG, PNG or WEBP, max 5 MB</span></span>
     <input class="input" type="file" name="product_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
   </label>
 
@@ -60,8 +90,44 @@
 
   {% if product.image_url %}
     <div class="upload-preview">
-      <span class="mono">Current image</span>
+      <span class="mono">Current main photograph</span>
       <img src="{{ product.image_url }}" alt="Current product image">
+    </div>
+  {% endif %}
+
+  <div class="field">
+    <span class="field__label">More photographs <span class="opt">add as many as you like, one upload per kind</span></span>
+    <div class="photo-slots">
+      <label class="photo-slot">
+        <span class="photo-slot__title">Flat shots</span>
+        <span class="photo-slot__hint">The garment on its own. Any plain backdrop is fine.</span>
+        <input class="input" type="file" name="photos_flat" multiple accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+      </label>
+      <label class="photo-slot">
+        <span class="photo-slot__title">Worn shots — on the body</span>
+        <span class="photo-slot__hint">Someone wearing the piece. The background is cut away automatically, so shoot it against one plain wall or a sheet, and keep the whole body in frame. A PNG or WEBP that already has a transparent background is used exactly as it is.</span>
+        <input class="input" type="file" name="photos_worn" multiple accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+      </label>
+      <label class="photo-slot">
+        <span class="photo-slot__title">Detail shots</span>
+        <span class="photo-slot__hint">Close-ups of the print, the cuff, the stitching.</span>
+        <input class="input" type="file" name="photos_detail" multiple accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+      </label>
+    </div>
+  </div>
+
+  {% if product.id and photos %}
+    <div class="field">
+      <span class="field__label">On this product now <span class="opt">tick to remove</span></span>
+      <div class="photo-list">
+        {% for photo in photos %}
+          <label class="photo-item">
+            <img src="{{ photo.image_url }}" alt="">
+            <span class="photo-item__kind">{{ photo.kind }}</span>
+            <span class="photo-item__del"><input type="checkbox" name="delete_photo" value="{{ photo.id }}"> remove</span>
+          </label>
+        {% endfor %}
+      </div>
     </div>
   {% endif %}
 
@@ -78,6 +144,6 @@
   <button class="btn btn--primary" type="submit">Save product</button>
 </form>
 {% if product.id %}
-<p class="field__hint" style="margin-top:14px">The on-body view is not available for uploaded photographs yet. The product page shows your photograph on its own.</p>
+<p class="field__hint" style="margin-top:14px">A worn shot adds the PHOTO / ON THE BODY switch to the product page, and each colour shows its own photograph once you give it one.</p>
 {% endif %}
 {% endblock %}

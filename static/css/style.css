@@ -1697,3 +1697,63 @@ html[data-theme="dark"] .pdp__figure img[data-cut="1"] { filter: contrast(1.02) 
    real rendered height instead of the flex column's estimate */
 .pdp__media-col { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; }
 .pdp__media-col > .pdp__media { align-self: start; }
+
+/* ---------- product gallery: extra photographs, per colour ---------- */
+.pdp__thumbs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
+.pdp__thumbs::-webkit-scrollbar{display:none}
+.pdp__thumb{flex:0 0 auto;width:52px;height:65px;padding:0;border:0;background:none;cursor:pointer;
+  position:relative;opacity:.5;transition:opacity .18s ease}
+.pdp__thumb img{width:100%;height:100%;object-fit:cover;display:block;
+  -webkit-mask-image:radial-gradient(closest-side,#000 74%,rgba(0,0,0,.9) 88%,transparent 100%);
+  mask-image:radial-gradient(closest-side,#000 74%,rgba(0,0,0,.9) 88%,transparent 100%)}
+.pdp__thumb:hover{opacity:.8}
+.pdp__thumb.is-on{opacity:1}
+.pdp__thumb.is-on::after{content:"";position:absolute;left:2px;right:2px;bottom:-3px;height:2px;background:var(--red)}
+html[data-theme="dark"] .pdp__thumb.is-on::after{background:var(--accent)}
+@media (max-width:760px){ .pdp__thumb{width:44px;height:55px} }
+
+/* ---------- admin: photographs ---------- */
+.colour-photos{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+.colour-photo{display:flex;flex-direction:column;gap:6px;width:150px;padding:10px;border:1px solid var(--rule-2)}
+.colour-photo__chip{width:20px;height:20px;background:var(--sw);border:1px solid rgba(0,0,0,.35)}
+.colour-photo__name{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.colour-photo img{width:100%;height:auto;display:block}
+.colour-photo__none{font-size:12px;color:var(--muted)}
+.photo-slots{display:grid;gap:12px;margin-top:8px}
+.photo-slot{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--rule-2)}
+.photo-slot__title{font-weight:600;font-size:13px}
+.photo-slot__hint{font-size:12px;color:var(--muted);line-height:1.5}
+.photo-list{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+.photo-item{display:flex;flex-direction:column;gap:4px;width:110px;font-size:12px}
+.photo-item img{width:100%;height:auto;display:block}
+.photo-item__kind{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.photo-item__del{display:flex;gap:6px;align-items:center;color:var(--muted)}
+
+/* ---------- no frame, no plate, no tape: every photograph dissolves ----------
+   Third pass at this: the product cards were styled as prints taped to the page
+   (7px border, drop shadow, rotation, two tape strips) and every .media slot
+   painted a plate behind the photograph, which showed through the feathered
+   edge as a rectangle. Nothing behind a photograph now. */
+.media, .pcard__media, .feature__media, .cart-row__media {
+  background: none !important; border: 0 !important; box-shadow: none !important;
+  transform: none !important;
+}
+.media::before, .media::after, .pcard::before, .pcard::after { display: none !important; }
+.pcard { padding-top: 0; }
+.pcard:hover .pcard__media, .pcard__media:hover img { transform: none !important; }
+.hero__media img, .pcard__media img, .pdp__media img, .pdp__figure img, .pdp__thumb img,
+.feature__media img {
+  -webkit-mask-image: radial-gradient(closest-side, #000 62%, rgba(0,0,0,.94) 78%, rgba(0,0,0,.6) 90%, rgba(0,0,0,.22) 97%, transparent 100%) !important;
+  mask-image: radial-gradient(closest-side, #000 62%, rgba(0,0,0,.94) 78%, rgba(0,0,0,.6) 90%, rgba(0,0,0,.22) 97%, transparent 100%) !important;
+  -webkit-mask-size: 100% 100% !important; mask-size: 100% 100% !important;
+  -webkit-mask-repeat: no-repeat !important; mask-repeat: no-repeat !important;
+}
+html[data-theme="dark"] .hero__media img, html[data-theme="dark"] .pcard__media img,
+html[data-theme="dark"] .pdp__media img, html[data-theme="dark"] .pdp__figure img,
+html[data-theme="dark"] .pdp__thumb img, html[data-theme="dark"] .feature__media img {
+  -webkit-mask-image: radial-gradient(closest-side, #000 56%, rgba(0,0,0,.9) 74%, rgba(0,0,0,.5) 88%, rgba(0,0,0,.16) 96%, transparent 100%) !important;
+  mask-image: radial-gradient(closest-side, #000 56%, rgba(0,0,0,.9) 74%, rgba(0,0,0,.5) 88%, rgba(0,0,0,.16) 96%, transparent 100%) !important;
+}
+.pdp__figure img[data-cut="1"], .pdp__media img[data-cut="1"] {
+  -webkit-mask-image: none !important; mask-image: none !important;
+}

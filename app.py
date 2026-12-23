@@ -72,6 +72,182 @@ def normalise_product_image(raw):
         return raw, None
 
 
+WORN_EDGE_BLUR = 1.8
+
+
+def _image_bytes(image, fmt="WEBP", **kwargs):
+    import io
+    out = io.BytesIO()
+    image.save(out, fmt, **kwargs)
+    return out.getvalue()
+
+
+def _on_transparent_canvas(rgba):
+    """Fit a cut-out onto the catalogue canvas: same size, same footing."""
+    from PIL import Image
+    alpha = rgba.getchannel("A").point(lambda v: 255 if v > 12 else 0)
+    box = alpha.getbbox()
+    if not box:
+        raise ValueError("That worn photo is empty once the background is removed.")
+    subject = rgba.crop(box)
+    width, height = PRODUCT_IMAGE_SIZE
+    margin = 0.045
+    scale = min(width * (1 - 2 * margin) / subject.width,
+                height * (1 - 2 * margin) / subject.height)
+    subject = subject.resize((max(1, int(subject.width * scale)),
+                              max(1, int(subject.height * scale))), Image.LANCZOS)
+    canvas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    x = (width - subject.width) // 2
+    y = int(height - subject.height - height * margin * 0.7)
+    canvas.alpha_composite(subject, (max(0, x), max(0, y)))
+    return canvas
+
+
+def _solve(matrix, vector):
+    """Small Gaussian elimination, so the image path needs nothing but Pillow."""
+    n = len(vector)
+    rows = [list(matrix[i]) + [vector[i]] for i in range(n)]
+    for col in range(n):
+        pivot = max(range(col, n), key=lambda r: abs(rows[r][col]))
+        if abs(rows[pivot][col]) < 1e-9:
+            raise ValueError("singular")
+        rows[col], rows[pivot] = rows[pivot], rows[col]
+        lead = rows[col][col]
+        for r in range(col + 1, n):
+            factor = rows[r][col] / lead
+            if factor:
+                for c in range(col, n + 1):
+                    rows[r][c] -= factor * rows[col][c]
+    out = [0.0] * n
+    for r in range(n - 1, -1, -1):
+        total = rows[r][n] - sum(rows[r][c] * out[c] for c in range(r + 1, n))
+        out[r] = total / rows[r][r]
+    return out
+
+
+def _fit_backdrop(samples, width, height, keep_only=None):
+    """Fit colour as a smooth quadratic of position: a plain wall is never flat."""
+    terms = 6
+    ata = [[0.0] * terms for _ in range(terms)]
+    atb = [[0.0] * terms for _ in range(3)]
+    used = 0
+    for x, y, colour in samples:
+        if keep_only is not None and max(abs(colour[i] - keep_only[i]) for i in range(3)) > 34:
+            continue
+        u = x / width - 0.5
+        v = y / height - 0.5
+        basis = (1.0, u, v, u * u, u * v, v * v)
+        for i in range(terms):
+            for j in range(terms):
+                ata[i][j] += basis[i] * basis[j]
+            for ch in range(3):
+                atb[ch][i] += basis[i] * colour[ch]
+        used += 1
+    if used < terms * 4:
+        raise ValueError("That worn photo's background is not one even colour, so it cannot "
+                         "be cut out. Shoot the garment against a plain wall or a sheet, or "
+                         "upload a PNG/WEBP that already has a transparent background.")
+    return [_solve(ata, atb[ch]) for ch in range(3)]
+
+
+def matte_worn_image(raw):
+    """Turn an uploaded worn photograph into a cut-out with its own feathered edge.
+
+    The page must never show a framed rectangle behind a model, so the backdrop
+    is modelled from the frame edge, removed, and the edge is feathered in the
+    alpha channel itself. An upload that already carries transparency is used as
+    it is. Anything we cannot separate cleanly is refused with a plain sentence
+    rather than pasted in as a rectangle.
+    """
+    from PIL import Image, ImageFilter, ImageOps
+    import io
+
+    try:
+        image = ImageOps.exif_transpose(Image.open(io.BytesIO(raw)))
+    except Exception:
+        raise ValueError("That file is not an image we can read.")
+
+    if image.mode in ("RGBA", "LA") or (image.mode == "P" and "transparency" in image.info):
+        rgba = image.convert("RGBA")
+        if rgba.getchannel("A").getextrema()[0] < 240:
+            return _image_bytes(_on_transparent_canvas(rgba), "WEBP", quality=92, method=6)
+
+    rgb = image.convert("RGB")
+    if min(rgb.size) < 200:
+        raise ValueError("That photo is too small to use. Send one at least 1200px on its long side.")
+    rgb.thumbnail((1400, 1750), Image.LANCZOS)
+
+    # work small: the mask is feathered anyway, and this keeps an upload quick
+    work = rgb.copy()
+    work.thumbnail((420, 525), Image.LANCZOS)
+    width, height = work.size
+    pixels = work.load()
+
+    band = max(2, min(width, height) // 40)
+    samples = []
+    for x in range(0, width, 2):
+        for y in list(range(band)) + list(range(height - band, height)):
+            samples.append((x, y, pixels[x, y]))
+    for y in range(0, height, 2):
+        for x in list(range(band)) + list(range(width - band, width)):
+            samples.append((x, y, pixels[x, y]))
+    corners = [pixels[0, 0], pixels[width - 1, 0], pixels[0, height - 1], pixels[width - 1, height - 1]]
+    mean_corner = tuple(sum(c[i] for c in corners) / 4.0 for i in range(3))
+    if max(max(abs(c[i] - mean_corner[i]) for i in range(3)) for c in corners) > 64:
+        raise ValueError("That worn photo's background is not one even colour, so it cannot "
+                         "be cut out. Shoot the garment against a plain wall or a sheet, or "
+                         "upload a PNG/WEBP that already has a transparent background.")
+    coeffs = _fit_backdrop(samples, width, height, keep_only=mean_corner)
+
+    mask = Image.new("L", (width, height), 0)
+    out = mask.load()
+    for y in range(height):
+        v = y / height - 0.5
+        for x in range(width):
+            u = x / width - 0.5
+            basis = (1.0, u, v, u * u, u * v, v * v)
+            r, g, b = pixels[x, y]
+            worst = 0.0
+            for ch, value in ((0, r), (1, g), (2, b)):
+                c = coeffs[ch]
+                predicted = (c[0] * basis[0] + c[1] * basis[1] + c[2] * basis[2]
+                             + c[3] * basis[3] + c[4] * basis[4] + c[5] * basis[5])
+                delta = abs(value - predicted)
+                if delta > worst:
+                    worst = delta
+            if worst > 30:
+                out[x, y] = 255
+
+    # keep the subject solid: close pinholes, then feather the outer edge
+    mask = mask.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5))
+    subject_fraction = mask.histogram()[255] / float(width * height)
+    if subject_fraction < 0.03:
+        raise ValueError("We could not find a clean edge around the garment in that worn photo. "
+                         "Shoot it against a plain wall or a sheet, or upload a PNG/WEBP that "
+                         "already has a transparent background.")
+    if subject_fraction > 0.90:
+        raise ValueError("The garment and the background are too close in colour to separate "
+                         "(cream on cream). Use a backdrop that contrasts with the garment, or "
+                         "upload a PNG/WEBP that already has a transparent background.")
+
+    alpha = mask.resize(rgb.size, Image.LANCZOS).filter(ImageFilter.GaussianBlur(WORN_EDGE_BLUR))
+    cut = rgb.convert("RGBA")
+    cut.putalpha(alpha)
+    return _image_bytes(_on_transparent_canvas(cut), "WEBP", quality=92, method=6)
+
+
+def store_worn_image(file_storage):
+    """Save a worn photograph as a matted cut-out. Raises ValueError with a reason."""
+    raw = file_storage.read()
+    if not raw:
+        return ""
+    data = matte_worn_image(raw)
+    image = ProductImage(filename=(file_storage.filename or "worn")[:160], mime="image/webp", data=data)
+    db.session.add(image)
+    db.session.flush()
+    return f"/media/{image.id}"
+
+
 def store_product_image(file_storage):
     """Save an uploaded photograph into the database and return its URL."""
     raw = file_storage.read()
@@ -220,6 +396,9 @@ class Product(db.Model):
     # "catalogue" = seeded from catalogue.py, "owner" = created in the admin.
     # Only catalogue rows are retired when a slug leaves catalogue.py.
     source = db.Column(db.String(20), default="owner")
+    # which garment the fit copy should describe, and an optional override
+    garment = db.Column(db.String(20), default="tee")
+    fit_note = db.Column(db.Text, default="")
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     colours = db.relationship("ProductColour", backref="product", cascade="all, delete-orphan",
                               order_by="ProductColour.position", lazy=True)
@@ -240,6 +419,29 @@ class ProductColour(db.Model):
     image_url = db.Column(db.String(1000), default="")
     stock = db.Column(db.Integer, default=0)
     position = db.Column(db.Integer, default=0)
+
+
+class ProductPhoto(db.Model):
+    """A photograph that belongs to a product, optionally to one colourway.
+
+    kind: "flat" (the garment on its own), "worn" (on the body, always a matted
+    cut-out) or "detail" (a close-up). The owner adds them from the admin form.
+    """
+    id = db.Column(db.Integer, primary_key=True)
+    product_id = db.Column(db.Integer, db.ForeignKey("product.id"), nullable=False)
+    colour_id = db.Column(db.Integer, db.ForeignKey("product_colour.id"), nullable=True)
+    kind = db.Column(db.String(12), default="flat", nullable=False)
+    image_url = db.Column(db.String(1000), default="")
+    position = db.Column(db.Integer, default=0)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+def product_photos(product):
+    """Every photograph on a product, in the order the owner set."""
+    if not getattr(product, "id", None):
+        return []
+    return ProductPhoto.query.filter_by(product_id=product.id) \
+        .order_by(ProductPhoto.position, ProductPhoto.id).all()
 
 
 class Order(db.Model):
@@ -434,23 +636,40 @@ def create_app():
         art_dark = f"static/img/art/{product.slug}-dark.png"
         art_light = f"static/img/art/{product.slug}-light.png"
         has_art = os.path.exists(os.path.join(app.root_path, art_light))
+        extra_photos = ProductPhoto.query.filter_by(product_id=product.id) \
+            .order_by(ProductPhoto.position, ProductPhoto.id).all()
+        flat_extra = [p.image_url for p in extra_photos if p.kind == "flat" and p.image_url]
+        detail_photos = [p.image_url for p in extra_photos if p.kind == "detail" and p.image_url]
+        worn_photos = [p for p in extra_photos if p.kind == "worn" and p.image_url]
+        worn_for_product = next((p.image_url for p in worn_photos if not p.colour_id), "")
         for colour in product.colours:
-            base = os.path.basename(colour.image_url or "").rsplit(".", 1)[0]
-            body = ""
-            colour.body_cut = False
-            if base:
-                # a matted cut-out (alpha, no backdrop) wins over the studio frame
-                cut = f"static/img/body-cut/body-{base}.webp"
-                if os.path.exists(os.path.join(app.root_path, cut)):
-                    body = cut
-                    colour.body_cut = True
-                else:
-                    for ext in (".jpg", ".png"):
-                        candidate = f"static/img/body/body-{base}{ext}"
-                        if os.path.exists(os.path.join(app.root_path, candidate)):
-                            body = candidate
-                            break
-            colour.body_image = f"/{body}" if body else ""
+            # the colour's own photograph first, then the product's, then the rest
+            own = colour.image_url or product.image_url
+            gallery = []
+            for url in [own] + flat_extra + detail_photos:
+                if url and url not in gallery:
+                    gallery.append(url)
+            colour.photo_url = own or ""
+            colour.gallery = gallery
+            body = next((p.image_url for p in worn_photos if p.colour_id == colour.id), "")
+            cut = bool(body)
+            if not body:
+                body = worn_for_product
+                cut = bool(body)
+            if not body:
+                base = os.path.basename(colour.image_url or "").rsplit(".", 1)[0]
+                if base:
+                    # a matted cut-out (alpha, no backdrop) wins over the studio frame
+                    candidate = f"static/img/body-cut/body-{base}.webp"
+                    if os.path.exists(os.path.join(app.root_path, candidate)):
+                        body = f"/{candidate}"
+                        cut = True
+                    # the older static/img/body/*.jpg files are composites: a flat
+                    # photograph pasted onto a model. They read as a ghosted flat
+                    # image lying over the model, so they are not offered as an
+                    # on-the-body view at all. Only a real cut-out is.
+            colour.body_image = body or ""
+            colour.body_cut = cut
         has_body = any(getattr(colour, "body_image", "") for colour in product.colours)
         return render_template("product.html", product=product, position=position, has_body=has_body,
                                catalogue_size=len(catalogue), others=others,
@@ -706,7 +925,7 @@ def create_app():
             db.session.execute(text("SELECT 1"))
             from catalogue import PRODUCTS as EXPECTED
             return {"status": "ok", "database": "connected",
-                    "build": "2026-12-23.admin-recovery.18",
+                    "build": "2026-12-23.onbody-clean.19",
                     "catalogue_expected": len(EXPECTED),
                     "products_in_db": Product.query.count(),
                     "colourways_in_db": ProductColour.query.count(),
@@ -795,14 +1014,14 @@ def create_app():
                 stock = max(0, int(request.form.get("stock", "0")))
             except Exception:
                 flash("Enter a valid price and stock quantity.", "error")
-                return render_template("admin/product_form.html", product=product)
+                return render_template("admin/product_form.html", product=product, photos=product_photos(product))
             if not name or not slug or price < 0:
                 flash("Product name, URL slug and a valid price are required.", "error")
-                return render_template("admin/product_form.html", product=product)
+                return render_template("admin/product_form.html", product=product, photos=product_photos(product))
             existing = Product.query.filter_by(slug=slug).first()
             if existing and existing.id != product.id:
                 flash("That URL slug is already in use.", "error")
-                return render_template("admin/product_form.html", product=product)
+                return render_template("admin/product_form.html", product=product, photos=product_photos(product))
             product.name = name
             product.slug = slug
             product.description = request.form.get("description", "").strip()
@@ -815,7 +1034,7 @@ def create_app():
                 extension = safe_name.rsplit(".", 1)[-1].lower() if "." in safe_name else ""
                 if extension not in allowed_extensions:
                     flash("Use a JPG, PNG or WEBP product image.", "error")
-                    return render_template("admin/product_form.html", product=product)
+                    return render_template("admin/product_form.html", product=product, photos=product_photos(product))
                 product.image_url = store_product_image(uploaded_image)
             elif request.form.get("image_url", "").strip():
                 product.image_url = request.form.get("image_url", "").strip()
@@ -844,16 +1063,62 @@ def create_app():
                 product.colours.append(ProductColour(name="Black", hex="#161618",
                                                      image_url=product.image_url,
                                                      stock=stock, position=0))
+            product.garment = request.form.get("garment", "tee")
+            product.fit_note = request.form.get("fit_note", "").strip()
             product.sizes = request.form.get("sizes", "S,M,L,XL").strip()
             product.stock = stock
             product.is_active = request.form.get("is_active") == "on"
             db.session.add(product)
+            db.session.flush()  # colour rows need ids before photographs can point at them
+
+            photo_errors = []
+            highest = db.session.query(db.func.max(ProductPhoto.position)) \
+                .filter(ProductPhoto.product_id == product.id).scalar()
+            position = int(highest or 0) + 1
+
+            def add_photo(kind, url, colour_id=None):
+                nonlocal position
+                db.session.add(ProductPhoto(product_id=product.id, colour_id=colour_id,
+                                            kind=kind, image_url=url, position=position))
+                position += 1
+
+            # a photograph of its own for each colourway
+            for row in list(product.colours):
+                upload = request.files.get(f"colour_photo__{row.name}")
+                if upload and upload.filename:
+                    url = store_product_image(upload)
+                    if url:
+                        row.image_url = url
+            # worn photographs are matted on the way in: the page never gets a rectangle
+            for upload in request.files.getlist("photos_worn"):
+                if upload and upload.filename:
+                    try:
+                        add_photo("worn", store_worn_image(upload))
+                    except ValueError as exc:
+                        photo_errors.append(str(exc))
+            for field, kind in (("photos_flat", "flat"), ("photos_detail", "detail")):
+                for upload in request.files.getlist(field):
+                    if upload and upload.filename:
+                        url = store_product_image(upload)
+                        if url:
+                            add_photo(kind, url)
+            for raw_id in request.form.getlist("delete_photo"):
+                try:
+                    photo_id = int(raw_id)
+                except (TypeError, ValueError):
+                    continue
+                row = db.session.get(ProductPhoto, photo_id)
+                if row and row.product_id == product.id:
+                    db.session.delete(row)
             db.session.commit()
-            # the automatic on-model shot is not part of the upload path yet:
-            # the product page shows the photograph and skips the body view.
+            if photo_errors:
+                for message in photo_errors:
+                    flash(message, "error")
+                flash("Everything else on the product was saved.", "success")
+                return redirect(url_for("admin_product_form", product_id=product.id))
             flash("Product saved.", "success")
-            return redirect(url_for("admin_products"))
-        return render_template("admin/product_form.html", product=product)
+            return redirect(url_for("admin_product_form", product_id=product.id))
+        return render_template("admin/product_form.html", product=product, photos=product_photos(product))
 
     @app.post("/admin/products/<int:product_id>/rebuild-body")
     @admin_required
@@ -906,6 +1171,12 @@ def create_app():
             product_columns = [column["name"] for column in inspector.get_columns("product")]
             if "source" not in product_columns:
                 db.session.execute(text("ALTER TABLE product ADD COLUMN source VARCHAR(20) DEFAULT 'owner'"))
+                db.session.commit()
+            if "garment" not in product_columns:
+                db.session.execute(text("ALTER TABLE product ADD COLUMN garment VARCHAR(20) DEFAULT 'tee'"))
+                db.session.commit()
+            if "fit_note" not in product_columns:
+                db.session.execute(text("ALTER TABLE product ADD COLUMN fit_note TEXT"))
                 db.session.commit()
             item_columns = [column["name"] for column in inspector.get_columns("order_item")]
             if "colour" not in item_columns:

@@ -18,7 +18,7 @@
     <div class="pdp__media-col">
     <div class="pdp__media media {% if not product.image_url %}media--empty{% endif %}" data-viewer>
       {% if product.image_url %}
-        <img data-photo src="{{ (colourways[0].image_url if colourways else '') or product.image_url }}" alt="{{ product.name }}" width="1000" height="1250" fetchpriority="high">
+        <img data-photo src="{{ (colourways[0].photo_url if colourways else '') or product.image_url }}" alt="{{ product.name }}" width="1000" height="1250" fetchpriority="high">
       {% else %}
         <span class="media__fallback">
           <strong>{{ product.name }}</strong>
@@ -37,6 +37,16 @@
       <div class="viewswitch" role="tablist" aria-label="{{ t('view_label') }}">
         <button type="button" class="viewswitch__btn is-on" data-view="photo" role="tab" aria-selected="true">{{ t('view_photo') }}</button>
         <button type="button" class="viewswitch__btn" data-view="figure" role="tab" aria-selected="false">{{ t('view_figure') }}</button>
+      </div>
+    {% endif %}
+    {% if colourways and colourways[0].gallery|length > 1 %}
+      <div class="pdp__thumbs" data-thumbs>
+        {% for shot in colourways[0].gallery %}
+          <button type="button" class="pdp__thumb {% if loop.first %}is-on{% endif %}" data-src="{{ shot }}"
+                  aria-label="{{ product.name }} — {{ loop.index }}">
+            <img src="{{ shot }}" alt="" loading="lazy" width="112" height="140">
+          </button>
+        {% endfor %}
       </div>
     {% endif %}
     </div>
@@ -67,7 +77,8 @@
               {% for c in colourways %}
                 <label class="swatch {% if loop.first %}is-on{% endif %}" style="--sw:{{ c.hex }}"
                        data-colour="{{ c.name }}" data-hex="{{ c.hex }}"
-                       data-image="{{ c.image_url }}" data-stock="{{ c.stock }}"
+                       data-image="{{ c.photo_url }}" data-stock="{{ c.stock }}"
+                       data-gallery='{{ c.gallery|tojson }}'
                        data-body="{{ c.body_image }}" data-cut="{{ 1 if c.body_cut else 0 }}">
                   <input type="radio" name="colour" value="{{ c.name }}" {% if loop.first %}checked{% endif %}>
                   <span class="swatch__chip" aria-hidden="true"></span>
@@ -125,7 +136,7 @@
       <div class="accordion">
         <details open>
           <summary>{{ t('acc_fit') }}</summary>
-          <div class="acc__body"><p>{{ t('acc_fit_body') }}</p></div>
+          <div class="acc__body"><p>{% if product.fit_note %}{{ product.fit_note }}{% elif product.garment == 'hoodie' %}{{ t('acc_fit_hoodie') }}{% elif product.garment == 'tote' %}{{ t('acc_fit_tote') }}{% else %}{{ t('acc_fit_body') }}{% endif %}</p></div>
         </details>
         <details>
           <summary>{{ t('acc_print') }}</summary>
