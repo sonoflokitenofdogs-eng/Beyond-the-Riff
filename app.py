@@ -172,6 +172,45 @@ def admin_required(view):
     return wrapped
 
 
+def sync_catalogue():
+    """Make the database match catalogue.py exactly, on every boot.
+
+    Idempotent: upserts each product by slug, rebuilds its colourways, and
+    retires any product that is no longer in the catalogue. Safe to run on a
+    fresh database and on the live one, which still holds rows from the first
+    demo seed with /static/uploads image paths.
+    """
+    from catalogue import PRODUCTS as SEED_PRODUCTS
+    wanted = {entry["slug"] for entry in SEED_PRODUCTS}
+    for entry in SEED_PRODUCTS:
+        product = Product.query.filter_by(slug=entry["slug"]).first()
+        if not product:
+            product = Product(slug=entry["slug"])
+            db.session.add(product)
+            db.session.flush()
+        product.name = entry["name"]
+        product.category = entry["category"]
+        product.price = entry["price"]
+        product.description = entry["description"]
+        product.sizes = entry["sizes"]
+        product.stock = entry["stock"]
+        product.image_url = entry["image"]
+        product.is_active = True
+        ProductColour.query.filter_by(product_id=product.id).delete()
+        for i, colour in enumerate(entry["colours"]):
+            db.session.add(ProductColour(product_id=product.id, name=colour["name"],
+                                         hex=colour["hex"], image_url=colour["image"],
+                                         stock=colour["stock"], position=i))
+    db.session.flush()
+    for product in Product.query.filter(~Product.slug.in_(wanted)).all():
+        if OrderItem.query.filter_by(product_id=product.id).count():
+            product.is_active = False
+        else:
+            ProductColour.query.filter_by(product_id=product.id).delete()
+            db.session.delete(product)
+    db.session.commit()
+
+
 def create_app():
     app = Flask(__name__)
     app.config.update(
@@ -703,19 +742,11 @@ def create_app():
             admin.set_password(admin_password)
             db.session.add(admin)
             db.session.commit()
-        if Product.query.count() == 0:
-            from catalogue import PRODUCTS as SEED_PRODUCTS
-            for entry in SEED_PRODUCTS:
-                product = Product(name=entry["name"], slug=entry["slug"], description=entry["description"],
-                                  category=entry["category"], price=entry["price"], sizes=entry["sizes"],
-                                  stock=entry["stock"], is_active=True, image_url=entry["image"])
-                db.session.add(product)
-                db.session.flush()
-                for i, colour in enumerate(entry["colours"]):
-                    db.session.add(ProductColour(product_id=product.id, name=colour["name"],
-                                                 hex=colour["hex"], image_url=colour["image"],
-                                                 stock=colour["stock"], position=i))
-            db.session.commit()
+        try:
+            sync_catalogue()
+        except Exception:
+            db.session.rollback()
+            app.logger.exception("catalogue sync failed; serving what the database has")
     return app
 
 
