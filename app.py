@@ -947,7 +947,7 @@ def create_app():
             db.session.execute(text("SELECT 1"))
             from catalogue import PRODUCTS as EXPECTED
             return {"status": "ok", "database": "connected",
-                    "build": "2026-12-23.flip-and-chart.24",
+                    "build": "2026-12-23.db-session-key.25",
                     "catalogue_expected": len(EXPECTED),
                     "products_in_db": Product.query.count(),
                     "colourways_in_db": ProductColour.query.count(),
@@ -955,6 +955,9 @@ def create_app():
                     "db_backend": db.engine.url.get_backend_name(),
                     "db_url_from_env": bool(os.getenv("DATABASE_URL")),
                     "admin_bootstrap": app.config.get("ADMIN_BOOTSTRAP", ""),
+                    "secret_key_source": app.config.get("SECRET_KEY_SOURCE", ""),
+                    "secret_key_id": app.config.get("SECRET_KEY_ID", ""),
+                    "secret_key_from_env": bool(os.getenv("SECRET_KEY")),
                     "catalogue_error": (app.config.get("CATALOGUE_SYNC_ERROR") or "")[:300]}
         except Exception:
             return {"status": "error", "database": "unavailable"}, 503
@@ -1209,6 +1212,35 @@ def create_app():
                 db.session.commit()
         except Exception:
             db.session.rollback()
+        # --- session key: one value for every container and every restart ---------
+        # A key that is generated per process, or derived from an environment
+        # variable that the platform may set per container, invalidates every
+        # session whenever a request lands somewhere else or the app restarts.
+        # Storing it in the database the shop already uses makes it identical
+        # everywhere, with no dashboard access needed.
+        try:
+            stored = db.session.get(Setting, "session.key")
+            if stored is None or not stored.value:
+                stored = Setting(key="session.key", value=secrets.token_hex(32))
+                db.session.add(stored)
+                try:
+                    db.session.commit()
+                except Exception:
+                    db.session.rollback()
+                    stored = db.session.get(Setting, "session.key")
+            if stored is not None and stored.value:
+                app.secret_key = stored.value
+                app.config["SECRET_KEY_SOURCE"] = "database"
+            else:
+                app.secret_key = stable_secret_key()
+                app.config["SECRET_KEY_SOURCE"] = "derived"
+        except Exception:
+            db.session.rollback()
+            app.secret_key = stable_secret_key()
+            app.config["SECRET_KEY_SOURCE"] = "derived (database unavailable)"
+        app.config["SECRET_KEY_ID"] = hashlib.sha256(
+            str(app.secret_key).encode("utf-8")).hexdigest()[:6]
+
         # --- admin bootstrap: the shop must always have an owner -----------------
         # Create only if missing. An existing owner's password is never converged
         # to ADMIN_PASSWORD on boot: that would silently undo a password he set in
