@@ -933,7 +933,7 @@ def create_app():
             db.session.execute(text("SELECT 1"))
             from catalogue import PRODUCTS as EXPECTED
             return {"status": "ok", "database": "connected",
-                    "build": "2026-12-23.remember-me.22",
+                    "build": "2026-12-23.cleanup.23",
                     "catalogue_expected": len(EXPECTED),
                     "products_in_db": Product.query.count(),
                     "colourways_in_db": ProductColour.query.count(),
@@ -1222,6 +1222,17 @@ def create_app():
             admin_action = f"failed: {type(exc).__name__}: {exc}"
             app.logger.exception("admin bootstrap failed")
         app.config["ADMIN_BOOTSTRAP"] = admin_action
+        # one-off: remove the throwaway customer used to prove the session fix
+        try:
+            if db.session.get(Setting, "cleanup.session-test.v1") is None:
+                stray = Customer.query.filter_by(email="session-test@beyondtheriff.test").first()
+                if stray is not None:
+                    db.session.delete(stray)
+                db.session.add(Setting(key="cleanup.session-test.v1", value="removed the session test customer"))
+                db.session.commit()
+        except Exception:
+            db.session.rollback()
+            app.logger.exception("session test cleanup failed")
         app.config["ASSET_V"] = asset_version()
         try:
             sync_catalogue()
