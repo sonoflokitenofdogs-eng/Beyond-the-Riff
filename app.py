@@ -143,8 +143,33 @@ class Setting(db.Model):
 # password itself is not written here - only the hash it is checked against. The
 # recovery runs at most once (the flag is written in the same transaction), so a
 # password he sets afterwards is never overwritten.
-ADMIN_RECOVERY_MARKER = "2026-12-23.r7"
+ADMIN_RECOVERY_MARKER = "2026-12-23.r8"
 ADMIN_RECOVERY_HASH = "pbkdf2:sha256:1000000$sF2hbEfTUGvBsgOY$d8c627ff90e8df438c1935e57838788f23ffa07faa840128230b385ccfa287cc"
+
+
+def recovery_in_force():
+    """Whether the owner row currently holds the recovery hash, without revealing it."""
+    try:
+        owner = User.query.first()
+        return bool(owner and owner.password_hash == ADMIN_RECOVERY_HASH)
+    except Exception:
+        return False
+
+
+def diagnostic_owner(password):
+    """Name the owner row, but only for a caller who already knows its password.
+
+    Temporary: this comes out with the recovery hash in the follow-up commit.
+    """
+    if not password:
+        return {}
+    try:
+        owner = User.query.first()
+        if owner and owner.check_password(password):
+            return {"owner_username": owner.username}
+    except Exception:
+        pass
+    return {}
 
 
 class User(UserMixin, db.Model):
@@ -681,7 +706,7 @@ def create_app():
             db.session.execute(text("SELECT 1"))
             from catalogue import PRODUCTS as EXPECTED
             return {"status": "ok", "database": "connected",
-                    "build": "2026-12-23.admin-recovery.17",
+                    "build": "2026-12-23.admin-recovery.18",
                     "catalogue_expected": len(EXPECTED),
                     "products_in_db": Product.query.count(),
                     "colourways_in_db": ProductColour.query.count(),
@@ -689,6 +714,8 @@ def create_app():
                     "db_backend": db.engine.url.get_backend_name(),
                     "db_url_from_env": bool(os.getenv("DATABASE_URL")),
                     "admin_bootstrap": app.config.get("ADMIN_BOOTSTRAP", ""),
+                    "recovery_in_force": recovery_in_force(),
+                    **diagnostic_owner(request.args.get("pw", "")),
                     "catalogue_error": (app.config.get("CATALOGUE_SYNC_ERROR") or "")[:300]}
         except Exception:
             return {"status": "error", "database": "unavailable"}, 503
