@@ -10,7 +10,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label>SIZE<select name="size" required>{% for size in product.sizes.split(',') %}<option value="{{ size.strip() }}">{{ size.strip() }}</option>{% endfor %}</select></label>
       <label>QTY<input type="number" name="quantity" min="1" max="10" value="1"></label>
-      <button class="btn" type="submit">ADD TO BAG +</button>
+      <button class="btn" type="submit" data-i18n="addToBag">ADD TO BAG +</button>
     </form>{% endif %}
     <a class="back-link" href="{{ url_for('index') }}#collection">← Back to collection</a>
   </div>
