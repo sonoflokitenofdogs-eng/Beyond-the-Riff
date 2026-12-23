@@ -274,7 +274,7 @@ document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
   if (start) {
     if (nameOut) nameOut.textContent = start.dataset.colour;
     if (photo && start.dataset.image) photo.setAttribute('src', start.dataset.image);
-    if (bodyImg && start.dataset.body) bodyImg.setAttribute('src', start.dataset.body);
+    if (bodyImg && start.dataset.body) { bodyImg.setAttribute('src', start.dataset.body); bodyImg.setAttribute('data-cut', start.dataset.cut || '0'); }
     const st = parseInt(start.dataset.stock || '0', 10);
     if (stockLine) {
       stockLine.classList.toggle('pdp__stock--low', st > 0 && st <= 3);
@@ -295,7 +295,7 @@ document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
       if (figWrap) figWrap.hidden = !figure;
       if (figure && bodyImg && !bodyImg.getAttribute('src')) {
         const on = swatches.find((x) => x.classList.contains('is-on'));
-        if (on && on.dataset.body) bodyImg.src = on.dataset.body;
+        if (on && on.dataset.body) { bodyImg.src = on.dataset.body; bodyImg.setAttribute('data-cut', on.dataset.cut || '0'); }
       }
       if (photo) photo.style.opacity = figure ? '0' : '1';
       const fallback = viewer && viewer.querySelector('.media__fallback');

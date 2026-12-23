@@ -404,11 +404,19 @@ def create_app():
         for colour in product.colours:
             base = os.path.basename(colour.image_url or "").rsplit(".", 1)[0]
             body = ""
-            for ext in (".jpg", ".png"):
-                candidate = f"static/img/body/body-{base}{ext}"
-                if base and os.path.exists(os.path.join(app.root_path, candidate)):
-                    body = candidate
-                    break
+            colour.body_cut = False
+            if base:
+                # a matted cut-out (alpha, no backdrop) wins over the studio frame
+                cut = f"static/img/body-cut/body-{base}.webp"
+                if os.path.exists(os.path.join(app.root_path, cut)):
+                    body = cut
+                    colour.body_cut = True
+                else:
+                    for ext in (".jpg", ".png"):
+                        candidate = f"static/img/body/body-{base}{ext}"
+                        if os.path.exists(os.path.join(app.root_path, candidate)):
+                            body = candidate
+                            break
             colour.body_image = f"/{body}" if body else ""
         has_body = any(getattr(colour, "body_image", "") for colour in product.colours)
         return render_template("product.html", product=product, position=position, has_body=has_body,
@@ -665,7 +673,7 @@ def create_app():
             db.session.execute(text("SELECT 1"))
             from catalogue import PRODUCTS as EXPECTED
             return {"status": "ok", "database": "connected",
-                    "build": "2026-12-23.upload-path.14",
+                    "build": "2026-12-23.body-cut.15",
                     "catalogue_expected": len(EXPECTED),
                     "products_in_db": Product.query.count(),
                     "colourways_in_db": ProductColour.query.count(),

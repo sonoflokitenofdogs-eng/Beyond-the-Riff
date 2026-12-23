@@ -1635,8 +1635,11 @@ html[data-theme="dark"] h2 {
 .viewswitch__btn { position: relative; z-index: 3; cursor: pointer; }
 
 /* the active view label must be readable in both skins */
-.viewswitch__btn.is-on { background: var(--ink); color: var(--bg); }
-html[data-theme="dark"] .viewswitch__btn.is-on { background: var(--ink); color: #0A0A0B; }
+.viewswitch__btn.is-on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+html[data-theme="dark"] .viewswitch__btn.is-on {
+  background: var(--accent); color: var(--accent-ink); border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.25);
+}
 
 /* hero: the frontman photograph, dissolved into the page on both skins */
 html[data-theme="dark"] .hero__media img { transform: scale(1); filter: brightness(.96) contrast(1.03) saturate(.9); }
@@ -1671,3 +1674,11 @@ html[data-theme="light"] .pcard__media img {
   -webkit-mask-image: radial-gradient(ellipse 82% 82% at 50% 50%, #000 80%, rgba(0,0,0,.94) 90%, rgba(0,0,0,.55) 97%, transparent 100%) !important;
   mask-image: radial-gradient(ellipse 82% 82% at 50% 50%, #000 80%, rgba(0,0,0,.94) 90%, rgba(0,0,0,.55) 97%, transparent 100%) !important;
 }
+
+/* a matted cut-out carries its own alpha edge: no CSS mask, no backdrop */
+.pdp__figure img[data-cut="1"],
+.pdp__media img[data-cut="1"] {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+html[data-theme="dark"] .pdp__figure img[data-cut="1"] { filter: contrast(1.02) brightness(.98); }
