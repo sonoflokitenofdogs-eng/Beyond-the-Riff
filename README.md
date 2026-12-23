@@ -78,3 +78,4 @@ The app creates its tables and four demo products automatically on first start. 
 - Configure a real privacy/returns/shipping policy and contact details.
 - This starter uses cash on delivery/manual order processing. It does **not** charge cards or connect a payment gateway, shipping carrier, WhatsApp or email notifications.
 - For a production launch, add database migrations and configure automated database backups.
+hero-frontman-press.jpg
