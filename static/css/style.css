@@ -1825,3 +1825,6 @@ html[data-theme="dark"] .pcard__no, html[data-theme="dark"] .pdp__index {
   .colour-dd__panel { position: static; box-shadow: none; margin-top: 6px; }
   .colour-dd__list { max-height: 40vh; }
 }
+
+/* the SIZE GUIDE anchor must not land its first line under the sticky header */
+#size-guide, .acc__body { scroll-margin-top: calc(var(--hdr) + 14px); }
