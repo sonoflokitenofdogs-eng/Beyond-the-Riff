@@ -79,3 +79,34 @@ if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-mot
     revealObserver.observe(element);
   });
 }
+
+
+// Active glass-tab state follows the current page and section.
+(() => {
+  const nav = document.getElementById('navlinks');
+  if (!nav) return;
+  const links = [...nav.querySelectorAll('a')];
+  const markActive = () => {
+    const path = location.pathname;
+    const hash = location.hash;
+    let active = links.find(a => hash && a.getAttribute('href').endsWith(hash));
+    if (!active) active = links.find(a => {
+      const href = a.getAttribute('href') || '';
+      return href.split('#')[0] === path && href.split('#')[0] !== '';
+    });
+    links.forEach(a => {
+      if (a === active) a.setAttribute('aria-current','page');
+      else a.removeAttribute('aria-current');
+    });
+  };
+  markActive();
+  window.addEventListener('hashchange', markActive);
+})();
+
+// Small press feedback for touch devices; no dependency on external libraries.
+document.querySelectorAll('.btn,.tool-btn,.filter,.cart-btn').forEach(control => {
+  control.addEventListener('pointerdown', () => control.classList.add('is-pressed'));
+  ['pointerup','pointercancel','pointerleave'].forEach(type =>
+    control.addEventListener(type, () => control.classList.remove('is-pressed'))
+  );
+});
