@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Permanent+Marker&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=10">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v={{ config.ASSET_V }}">
   <script>
     (function () {
       try {
@@ -177,7 +177,7 @@
   </div>
 </footer>
 
-<script src="{{ url_for('static', filename='js/site.js') }}?v=10" defer></script>
+<script src="{{ url_for('static', filename='js/site.js') }}?v={{ config.ASSET_V }}" defer></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

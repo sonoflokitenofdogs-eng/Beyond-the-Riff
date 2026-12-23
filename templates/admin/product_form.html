@@ -1,5 +1,19 @@
 {% extends "admin/base_admin.html" %}
-{% block title %}{{ "Edit product" if product.id else "New product" }} — Beyond the Riff{% endblock %}
+{% block title %}{{ "Edit product" if product.id else "New product" }} — Beyond the Riff<script>
+(function () {
+  document.querySelectorAll('[data-colour-toggle]').forEach(function (box) {
+    function sync() {
+      var row = document.querySelector('[data-colour-row="' + box.dataset.colourToggle + '"]');
+      if (row) row.hidden = !box.checked;
+      var label = box.closest('.colour-pick');
+      if (label) label.classList.toggle('is-on', box.checked);
+    }
+    box.addEventListener('change', sync);
+    sync();
+  });
+})();
+</script>
+{% endblock %}
 {% block admin_content %}
 <div class="between">
   <h2 style="font-size:20px">{{ "Edit product" if product.id else "New product" }}</h2>
@@ -57,26 +71,43 @@
     <textarea class="textarea" name="fit_note" rows="3" placeholder="">{{ product.fit_note or '' }}</textarea>
   </label>
 
-  <label class="field">
-    <span class="field__label">Colours <span class="opt">comma separated, e.g. Black, Bone, Rust</span></span>
-    <input class="input" type="text" name="colours" value="{{ (product.colours | map(attribute='name') | join(', ')) if product.id and product.colours else '' }}" placeholder="Black">
-  </label>
-
-  {% if product.id and product.colours %}
-    <div class="field">
-      <span class="field__label">A photograph for each colour <span class="opt">optional — without one the colour shows the main photograph</span></span>
-      <div class="colour-photos">
-        {% for c in product.colours %}
-          <div class="colour-photo">
-            <span class="colour-photo__chip" style="--sw:{{ c.hex }}" aria-hidden="true"></span>
-            <span class="colour-photo__name">{{ c.name }}</span>
-            {% if c.image_url %}<img src="{{ c.image_url }}" alt="{{ c.name }}">{% else %}<span class="colour-photo__none">no photograph</span>{% endif %}
-            <input class="input" type="file" name="colour_photo__{{ c.name }}" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
-          </div>
-        {% endfor %}
-      </div>
+  {% set chosen = (product.colours | map(attribute='name') | map('lower') | list) if product.id and product.colours else [] %}
+  <div class="field">
+    <span class="field__label">Colours <span class="opt">tick the ones this product comes in — the first one ticked is the colour the page opens on</span></span>
+    <div class="colour-picks">
+      {% for name, hex in palette %}
+        {% set key = name | lower %}
+        {% set on = key in chosen %}
+        <label class="colour-pick {% if on %}is-on{% endif %}">
+          <input type="checkbox" name="colour_pick" value="{{ name }}" {% if on %}checked{% endif %}
+                 data-colour-toggle="{{ key }}">
+          <span class="colour-pick__chip" style="--sw:{{ hex }}" aria-hidden="true"></span>
+          <span class="colour-pick__name">{{ name }}</span>
+        </label>
+      {% endfor %}
     </div>
-  {% endif %}
+
+    {% for name, hex in palette %}
+      {% set key = name | lower %}
+      {% set existing = (product.colours | selectattr('name', 'equalto', name) | list | first) if product.id else None %}
+      <div class="colour-photo" data-colour-row="{{ key }}" {% if key not in chosen %}hidden{% endif %}>
+        <span class="colour-photo__chip" style="--sw:{{ hex }}" aria-hidden="true"></span>
+        <span class="colour-photo__name">{{ name }}</span>
+        {% if existing and existing.image_url %}
+          <img src="{{ existing.image_url }}" alt="{{ name }}">
+        {% else %}
+          <span class="colour-photo__none">no photograph yet</span>
+        {% endif %}
+        <input class="input" type="file" name="colour_photo__{{ name }}"
+               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+      </div>
+    {% endfor %}
+
+    <label class="field field--inline" style="margin-top:12px">
+      <span class="field__label">Other colours <span class="opt">optional — only if the colour is not in the list above, separated by commas</span></span>
+      <input class="input" type="text" name="colour_other" value="{{ extras }}" placeholder="">
+    </label>
+  </div>
 
   <label class="field">
     <span class="field__label">Main photograph <span class="opt">JPG, PNG or WEBP, max 5 MB</span></span>
@@ -146,4 +177,18 @@
 {% if product.id %}
 <p class="field__hint" style="margin-top:14px">A worn shot adds the PHOTO / ON THE BODY switch to the product page, and each colour shows its own photograph once you give it one.</p>
 {% endif %}
+<script>
+(function () {
+  document.querySelectorAll('[data-colour-toggle]').forEach(function (box) {
+    function sync() {
+      var row = document.querySelector('[data-colour-row="' + box.dataset.colourToggle + '"]');
+      if (row) row.hidden = !box.checked;
+      var label = box.closest('.colour-pick');
+      if (label) label.classList.toggle('is-on', box.checked);
+    }
+    box.addEventListener('change', sync);
+    sync();
+  });
+})();
+</script>
 {% endblock %}

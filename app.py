@@ -72,6 +72,13 @@ def normalise_product_image(raw):
         return raw, None
 
 
+# the colours the shop knows, so the owner picks instead of typing a name
+KNOWN_COLOURS = [
+    ("Black", "#161618"), ("Bone", "#E7E0D2"), ("Rust", "#7A2C20"),
+    ("White", "#F4F1EA"), ("Cream", "#EDE6D8"), ("Grey", "#6E655A"),
+    ("Navy", "#1B2436"), ("Olive", "#4A4E36"),
+]
+
 WORN_EDGE_BLUR = 1.8
 
 
@@ -262,6 +269,23 @@ def store_product_image(file_storage):
     return f"/media/{image.id}"
 
 
+def asset_version():
+    """A token that changes whenever the stylesheet or the script changes.
+
+    Static files are served with a four-hour cache, so a page opened before a
+    deploy would keep the old CSS without this: the URL has to change with it.
+    """
+    stamp = []
+    for name in ("css/style.css", "js/site.js"):
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", name)
+        try:
+            stat = os.stat(path)
+            stamp.append(f"{int(stat.st_mtime)}-{stat.st_size}")
+        except OSError:
+            stamp.append(name)
+    return hashlib.sha256("|".join(stamp).encode("utf-8")).hexdigest()[:8]
+
+
 def stable_secret_key():
     """A SECRET_KEY that is identical in every worker and container.
 
@@ -399,6 +423,12 @@ class ProductPhoto(db.Model):
     image_url = db.Column(db.String(1000), default="")
     position = db.Column(db.Integer, default=0)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+
+def extra_colour_names(product):
+    """Colours on the product that are not in the known palette, for the fallback field."""
+    known = {name.lower() for name, _ in KNOWN_COLOURS}
+    return ", ".join(c.name for c in getattr(product, "colours", []) if c.name.lower() not in known)
 
 
 def product_photos(product):
@@ -890,7 +920,7 @@ def create_app():
             db.session.execute(text("SELECT 1"))
             from catalogue import PRODUCTS as EXPECTED
             return {"status": "ok", "database": "connected",
-                    "build": "2026-12-23.admin-clean.20",
+                    "build": "2026-12-23.colour-picker.21",
                     "catalogue_expected": len(EXPECTED),
                     "products_in_db": Product.query.count(),
                     "colourways_in_db": ProductColour.query.count(),
@@ -977,14 +1007,14 @@ def create_app():
                 stock = max(0, int(request.form.get("stock", "0")))
             except Exception:
                 flash("Enter a valid price and stock quantity.", "error")
-                return render_template("admin/product_form.html", product=product, photos=product_photos(product))
+                return render_template("admin/product_form.html", product=product, photos=product_photos(product), palette=KNOWN_COLOURS, extras=extra_colour_names(product))
             if not name or not slug or price < 0:
                 flash("Product name, URL slug and a valid price are required.", "error")
-                return render_template("admin/product_form.html", product=product, photos=product_photos(product))
+                return render_template("admin/product_form.html", product=product, photos=product_photos(product), palette=KNOWN_COLOURS, extras=extra_colour_names(product))
             existing = Product.query.filter_by(slug=slug).first()
             if existing and existing.id != product.id:
                 flash("That URL slug is already in use.", "error")
-                return render_template("admin/product_form.html", product=product, photos=product_photos(product))
+                return render_template("admin/product_form.html", product=product, photos=product_photos(product), palette=KNOWN_COLOURS, extras=extra_colour_names(product))
             product.name = name
             product.slug = slug
             product.description = request.form.get("description", "").strip()
@@ -997,11 +1027,16 @@ def create_app():
                 extension = safe_name.rsplit(".", 1)[-1].lower() if "." in safe_name else ""
                 if extension not in allowed_extensions:
                     flash("Use a JPG, PNG or WEBP product image.", "error")
-                    return render_template("admin/product_form.html", product=product, photos=product_photos(product))
+                    return render_template("admin/product_form.html", product=product, photos=product_photos(product), palette=KNOWN_COLOURS, extras=extra_colour_names(product))
                 product.image_url = store_product_image(uploaded_image)
             elif request.form.get("image_url", "").strip():
                 product.image_url = request.form.get("image_url", "").strip()
-            colour_names = [c.strip() for c in request.form.get("colours", "").split(",") if c.strip()]
+            colour_names = []
+            for name in request.form.getlist("colour_pick") + \
+                    request.form.get("colour_other", "").split(","):
+                name = (name or "").strip()
+                if name and name.lower() not in [n.lower() for n in colour_names]:
+                    colour_names.append(name)
             if colour_names:
                 known = {"black": "#161618", "bone": "#E7E0D2", "rust": "#7A2C20",
                          "white": "#F4F1EA", "cream": "#EDE6D8", "grey": "#6E655A",
@@ -1081,7 +1116,7 @@ def create_app():
                 return redirect(url_for("admin_product_form", product_id=product.id))
             flash("Product saved.", "success")
             return redirect(url_for("admin_product_form", product_id=product.id))
-        return render_template("admin/product_form.html", product=product, photos=product_photos(product))
+        return render_template("admin/product_form.html", product=product, photos=product_photos(product), palette=KNOWN_COLOURS, extras=extra_colour_names(product))
 
     @app.post("/admin/products/<int:product_id>/rebuild-body")
     @admin_required
@@ -1174,6 +1209,7 @@ def create_app():
             admin_action = f"failed: {type(exc).__name__}: {exc}"
             app.logger.exception("admin bootstrap failed")
         app.config["ADMIN_BOOTSTRAP"] = admin_action
+        app.config["ASSET_V"] = asset_version()
         try:
             sync_catalogue()
             app.config["CATALOGUE_SYNC_ERROR"] = ""
