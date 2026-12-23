@@ -143,7 +143,7 @@ class Setting(db.Model):
 # password itself is not written here - only the hash it is checked against. The
 # recovery runs at most once (the flag is written in the same transaction), so a
 # password he sets afterwards is never overwritten.
-ADMIN_RECOVERY_MARKER = "2026-12-23.r6"
+ADMIN_RECOVERY_MARKER = "2026-12-23.r7"
 ADMIN_RECOVERY_HASH = "pbkdf2:sha256:1000000$sF2hbEfTUGvBsgOY$d8c627ff90e8df438c1935e57838788f23ffa07faa840128230b385ccfa287cc"
 
 
@@ -681,7 +681,7 @@ def create_app():
             db.session.execute(text("SELECT 1"))
             from catalogue import PRODUCTS as EXPECTED
             return {"status": "ok", "database": "connected",
-                    "build": "2026-12-23.admin-recovery.16",
+                    "build": "2026-12-23.admin-recovery.17",
                     "catalogue_expected": len(EXPECTED),
                     "products_in_db": Product.query.count(),
                     "colourways_in_db": ProductColour.query.count(),
@@ -909,13 +909,15 @@ def create_app():
                 db.session.add(admin)
             elif db.session.get(Setting, ADMIN_RECOVERY_MARKER) is not None:
                 admin_action = "owner ok; recovery closed"
-            elif existing.password_hash == ADMIN_RECOVERY_HASH or (
-                    admin_password and existing.check_password(admin_password)):
-                # he can already sign in: close the recovery without touching it
+            elif existing.password_hash == ADMIN_RECOVERY_HASH:
+                # the recovery password is already in force: close the pass
                 db.session.add(Setting(key=ADMIN_RECOVERY_MARKER, value="closed; password left alone"))
                 admin_action = "owner ok; recovery closed"
             else:
-                # one-time recovery: he cannot sign in and the flag is not set yet
+                # One-time recovery. A match against ADMIN_PASSWORD is deliberately
+                # not treated as "he can sign in": the value of that variable on this
+                # host is not known to the owner, which is exactly how he was locked
+                # out. The pass runs once and the flag closes it.
                 existing.password_hash = ADMIN_RECOVERY_HASH
                 db.session.add(Setting(key=ADMIN_RECOVERY_MARKER,
                                        value="converged once to the temporary password"))
