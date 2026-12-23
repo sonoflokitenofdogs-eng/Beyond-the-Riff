@@ -44,6 +44,11 @@
   </label>
 
   <label class="field">
+    <span class="field__label">Colours <span class="opt">comma separated, e.g. Black, Bone, Rust</span></span>
+    <input class="input" type="text" name="colours" value="{{ (product.colours | map(attribute='name') | join(', ')) if product.id and product.colours else '' }}" placeholder="Black">
+  </label>
+
+  <label class="field">
     <span class="field__label">Upload image <span class="opt">JPG, PNG or WEBP, max 5 MB</span></span>
     <input class="input" type="file" name="product_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
   </label>
@@ -73,10 +78,6 @@
   <button class="btn btn--primary" type="submit">Save product</button>
 </form>
 {% if product.id %}
-<form method="post" action="{{ url_for('admin_rebuild_body', product_id=product.id) }}" style="margin-top:14px">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <button class="btn btn--secondary" type="submit">Rebuild the on-body images</button>
-  <p class="field__hint" style="margin-top:8px">Re-cuts this product's garment from its image and re-renders the model wearing it, for every colourway.</p>
-</form>
+<p class="field__hint" style="margin-top:14px">The on-body view is not available for uploaded photographs yet. The product page shows your photograph on its own.</p>
 {% endif %}
 {% endblock %}

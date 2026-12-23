@@ -43,6 +43,49 @@ def normalize_phone(value):
     return digits[-10:]
 
 
+PRODUCT_IMAGE_SIZE = (1120, 1400)   # 4:5, the ratio every catalogue photograph uses
+
+
+def normalise_product_image(raw):
+    """Crop to the catalogue ratio and resize. Falls back to the original bytes."""
+    try:
+        from PIL import Image, ImageOps
+        import io
+        im = Image.open(io.BytesIO(raw))
+        im = ImageOps.exif_transpose(im).convert("RGB")
+        target_w, target_h = PRODUCT_IMAGE_SIZE
+        src_ratio = im.width / im.height
+        want = target_w / target_h
+        if src_ratio > want:
+            new_w = int(im.height * want)
+            left = (im.width - new_w) // 2
+            im = im.crop((left, 0, left + new_w, im.height))
+        elif src_ratio < want:
+            new_h = int(im.width / want)
+            top = (im.height - new_h) // 2
+            im = im.crop((0, top, im.width, top + new_h))
+        im = im.resize((target_w, target_h), Image.LANCZOS)
+        out = io.BytesIO()
+        im.save(out, "JPEG", quality=88, optimize=True, progressive=True)
+        return out.getvalue(), "image/jpeg"
+    except Exception:
+        return raw, None
+
+
+def store_product_image(file_storage):
+    """Save an uploaded photograph into the database and return its URL."""
+    raw = file_storage.read()
+    if not raw:
+        return ""
+    data, mime = normalise_product_image(raw)
+    image = ProductImage(filename=(file_storage.filename or "upload")[:160],
+                         mime=mime or (file_storage.mimetype or "application/octet-stream"),
+                         data=data)
+    db.session.add(image)
+    db.session.flush()
+    return f"/media/{image.id}"
+
+
 def stable_secret_key():
     """A SECRET_KEY that is identical in every worker and container.
 
@@ -68,6 +111,20 @@ def database_uri():
     if uri.startswith("postgres://"):
         uri = uri.replace("postgres://", "postgresql://", 1)
     return uri
+
+
+class ProductImage(db.Model):
+    """Uploaded product photograph, stored in the database.
+
+    The host runs several containers, so a file written to one container's disk
+    is invisible to the others and disappears on redeploy. The bytes live here
+    and are served from /media/<id>.
+    """
+    id = db.Column(db.Integer, primary_key=True)
+    filename = db.Column(db.String(160), default="")
+    mime = db.Column(db.String(40), default="image/jpeg")
+    data = db.Column(db.LargeBinary, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 
 class Setting(db.Model):
@@ -127,6 +184,9 @@ class Product(db.Model):
     sizes = db.Column(db.String(100), default="S,M,L,XL")
     stock = db.Column(db.Integer, default=0)
     is_active = db.Column(db.Boolean, default=True)
+    # "catalogue" = seeded from catalogue.py, "owner" = created in the admin.
+    # Only catalogue rows are retired when a slug leaves catalogue.py.
+    source = db.Column(db.String(20), default="owner")
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     colours = db.relationship("ProductColour", backref="product", cascade="all, delete-orphan",
                               order_by="ProductColour.position", lazy=True)
@@ -220,20 +280,22 @@ def sync_catalogue():
         if product is None:
             # every NOT NULL column has to be set before the INSERT, so build the
             # row complete and only then add it
-            product = Product(slug=entry["slug"], name=entry["name"],
+            product = Product(source="catalogue", slug=entry["slug"], name=entry["name"],
                               description=entry["description"], category=entry["category"],
                               price=entry["price"], sizes=entry["sizes"], stock=entry["stock"],
                               image_url=entry["image"], is_active=True)
             db.session.add(product)
             db.session.flush()
         else:
+            product.source = "catalogue"
             product.name = entry["name"]
             product.category = entry["category"]
             product.price = entry["price"]
             product.description = entry["description"]
             product.sizes = entry["sizes"]
             product.stock = entry["stock"]
-            product.image_url = entry["image"]
+            if not (product.image_url or "").startswith("/media/"):
+                product.image_url = entry["image"]
             product.is_active = True
         ProductColour.query.filter_by(product_id=product.id).delete()
         for i, colour in enumerate(entry["colours"]):
@@ -241,7 +303,8 @@ def sync_catalogue():
                                          hex=colour["hex"], image_url=colour["image"],
                                          stock=colour["stock"], position=i))
     db.session.flush()
-    for product in Product.query.filter(~Product.slug.in_(wanted)).all():
+    for product in Product.query.filter(~Product.slug.in_(wanted),
+                                         Product.source == "catalogue").all():
         if OrderItem.query.filter_by(product_id=product.id).count():
             product.is_active = False
         else:
@@ -319,6 +382,16 @@ def create_app():
         products = Product.query.filter_by(is_active=True).order_by(Product.created_at.desc()).all()
         return render_template("index.html", products=products)
 
+    @app.route("/media/<int:image_id>")
+    def media(image_id):
+        """Serve an uploaded product photograph from the database."""
+        image = db.session.get(ProductImage, image_id)
+        if not image:
+            abort(404)
+        response = app.response_class(image.data, mimetype=image.mime or "image/jpeg")
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
     @app.route("/product/<slug>")
     def product_detail(slug):
         product = Product.query.filter_by(slug=slug, is_active=True).first_or_404()
@@ -337,7 +410,8 @@ def create_app():
                     body = candidate
                     break
             colour.body_image = f"/{body}" if body else ""
-        return render_template("product.html", product=product, position=position,
+        has_body = any(getattr(colour, "body_image", "") for colour in product.colours)
+        return render_template("product.html", product=product, position=position, has_body=has_body,
                                catalogue_size=len(catalogue), others=others,
                                colourways=product.colours,
                                art_dark=f"/{art_dark}" if has_art else "",
@@ -591,7 +665,7 @@ def create_app():
             db.session.execute(text("SELECT 1"))
             from catalogue import PRODUCTS as EXPECTED
             return {"status": "ok", "database": "connected",
-                    "build": "2026-12-23.session-key.12",
+                    "build": "2026-12-23.upload-path.14",
                     "catalogue_expected": len(EXPECTED),
                     "products_in_db": Product.query.count(),
                     "colourways_in_db": ProductColour.query.count(),
@@ -699,27 +773,41 @@ def create_app():
                 if extension not in allowed_extensions:
                     flash("Use a JPG, PNG or WEBP product image.", "error")
                     return render_template("admin/product_form.html", product=product)
-                upload_dir = os.path.join(app.root_path, "static", "uploads")
-                os.makedirs(upload_dir, exist_ok=True)
-                filename = f"{secrets.token_hex(16)}.{extension}"
-                uploaded_image.save(os.path.join(upload_dir, filename))
-                product.image_url = url_for("static", filename=f"uploads/{filename}")
+                product.image_url = store_product_image(uploaded_image)
             elif request.form.get("image_url", "").strip():
                 product.image_url = request.form.get("image_url", "").strip()
+            colour_names = [c.strip() for c in request.form.get("colours", "").split(",") if c.strip()]
+            if colour_names:
+                known = {"black": "#161618", "bone": "#E7E0D2", "rust": "#7A2C20",
+                         "white": "#F4F1EA", "cream": "#EDE6D8", "grey": "#6E655A",
+                         "gray": "#6E655A", "navy": "#1B2436", "olive": "#4A4E36"}
+                existing_by_name = {c.name.lower(): c for c in product.colours}
+                keep = []
+                for index, colour_name in enumerate(colour_names):
+                    row = existing_by_name.get(colour_name.lower())
+                    if row is None:
+                        row = ProductColour(name=colour_name,
+                                            hex=known.get(colour_name.lower(), "#161618"),
+                                            stock=stock, position=index)
+                        product.colours.append(row)
+                    row.position = index
+                    if index == 0 and uploaded_image and uploaded_image.filename:
+                        row.image_url = product.image_url
+                    keep.append(row)
+                for row in list(product.colours):
+                    if row not in keep:
+                        product.colours.remove(row)
+            elif not product.colours and product.image_url:
+                product.colours.append(ProductColour(name="Black", hex="#161618",
+                                                     image_url=product.image_url,
+                                                     stock=stock, position=0))
             product.sizes = request.form.get("sizes", "S,M,L,XL").strip()
             product.stock = stock
             product.is_active = request.form.get("is_active") == "on"
             db.session.add(product)
             db.session.commit()
-            # every save re-renders the on-body views, so a new upload just works
-            try:
-                from body_pipeline import rebuild
-                images = [product.image_url] + [c.image_url for c in product.colours if c.image_url]
-                for image in images:
-                    if image:
-                        rebuild(image)
-            except Exception:
-                pass
+            # the automatic on-model shot is not part of the upload path yet:
+            # the product page shows the photograph and skips the body view.
             flash("Product saved.", "success")
             return redirect(url_for("admin_products"))
         return render_template("admin/product_form.html", product=product)
@@ -727,17 +815,9 @@ def create_app():
     @app.post("/admin/products/<int:product_id>/rebuild-body")
     @admin_required
     def admin_rebuild_body(product_id):
-        product = db.session.get(Product, product_id) or abort(404)
-        try:
-            from body_pipeline import rebuild
-            done = 0
-            for image in [product.image_url] + [c.image_url for c in product.colours if c.image_url]:
-                if image and rebuild(image):
-                    done += 1
-            flash(f"On-body views rebuilt for {done} image(s).", "success")
-        except Exception:
-            flash("Could not rebuild the on-body views for this product.", "error")
-        return redirect(url_for("admin_product_form", product_id=product.id))
+        db.session.get(Product, product_id) or abort(404)
+        flash("The on-body view is not available for uploaded photographs yet.", "error")
+        return redirect(url_for("admin_product_form", product_id=product_id))
 
     @app.post("/admin/products/<int:product_id>/delete")
     @admin_required
@@ -779,6 +859,10 @@ def create_app():
             columns = [column["name"] for column in inspector.get_columns("order")]
             if "customer_id" not in columns:
                 db.session.execute(text('ALTER TABLE "order" ADD COLUMN customer_id INTEGER'))
+                db.session.commit()
+            product_columns = [column["name"] for column in inspector.get_columns("product")]
+            if "source" not in product_columns:
+                db.session.execute(text("ALTER TABLE product ADD COLUMN source VARCHAR(20) DEFAULT 'owner'"))
                 db.session.commit()
             item_columns = [column["name"] for column in inspector.get_columns("order_item")]
             if "colour" not in item_columns:

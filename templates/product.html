@@ -25,7 +25,7 @@
           <span>{{ '%02d'|format(position) }} / {{ '%02d'|format(catalogue_size) }}</span>
         </span>
       {% endif %}
-      {% if colourways %}
+      {% if has_body %}
         <div class="pdp__figure" data-figure-wrap hidden>
           <img data-body src="{{ (colourways[0].body_image if colourways else '') or product.image_url }}" alt="{{ product.name }} worn" loading="lazy">
           <img data-body-next alt="" aria-hidden="true">
@@ -33,7 +33,7 @@
       {% endif %}
       <span class="pdp__index">{{ '%02d'|format(position) }} / {{ '%02d'|format(catalogue_size) }}</span>
     </div>
-    {% if colourways %}
+    {% if has_body %}
       <div class="viewswitch" role="tablist" aria-label="{{ t('view_label') }}">
         <button type="button" class="viewswitch__btn is-on" data-view="photo" role="tab" aria-selected="true">{{ t('view_photo') }}</button>
         <button type="button" class="viewswitch__btn" data-view="figure" role="tab" aria-selected="false">{{ t('view_figure') }}</button>
