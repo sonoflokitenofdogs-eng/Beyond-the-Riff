@@ -234,7 +234,7 @@ html[data-theme="dark"] .btn--primary:hover { box-shadow: 0 0 0 1px var(--accent
 .btn--secondary { border-color: var(--rule-strong); color: var(--ink); }
 .btn--secondary:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 
-.btn--ghost { border-color: transparent; color: var(--ink-2); padding-inline: 4px; }
+.btn--ghost { border-color: transparent; border-bottom-color: var(--rule-2); color: var(--ink-2); padding-inline: 4px; }
 .btn--ghost:hover { color: var(--accent); }
 
 .btn--accent { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
@@ -242,7 +242,8 @@ html[data-theme="dark"] .btn--primary:hover { box-shadow: 0 0 0 1px var(--accent
 
 .btn:active { transform: translateY(1px); }
 .btn[disabled], .btn.is-disabled { opacity: .38; pointer-events: none; }
-.btn.is-loading { color: transparent !important; pointer-events: none; }
+.btn.is-loading { pointer-events: none; }
+.btn.is-loading > * { opacity: .25; }
 .btn.is-loading::after {
   content: "";
   position: absolute;
