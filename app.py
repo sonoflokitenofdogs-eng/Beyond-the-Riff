@@ -577,7 +577,7 @@ def create_app():
             db.session.execute(text("SELECT 1"))
             from catalogue import PRODUCTS as EXPECTED
             return {"status": "ok", "database": "connected",
-                    "build": "2026-12-23.admin-probe.10",
+                    "build": "2026-12-23.admin-probe.11",
                     "catalogue_expected": len(EXPECTED),
                     "products_in_db": Product.query.count(),
                     "colourways_in_db": ProductColour.query.count(),
@@ -614,7 +614,11 @@ def create_app():
                 session.clear()
                 login_user(user, remember=False, fresh=True)
                 return redirect(url_for("admin_dashboard"))
-            flash("Incorrect username or password.", "error")
+            flash("Incorrect username or password. [diag found=%s user_pw=%s keys=%s plen=%d]" % (
+                bool(user),
+                bool(user and user.check_password(request.form.get("password", ""))),
+                ",".join(sorted(request.form.keys())),
+                len(request.form.get("password", ""))), "error")
         return render_template("admin/login.html")
 
     @app.route("/admin/logout", methods=["POST"])
