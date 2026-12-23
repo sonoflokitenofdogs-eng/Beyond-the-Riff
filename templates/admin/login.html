@@ -1,3 +1,28 @@
 {% extends "base.html" %}
-{% block title %}Admin Login — Beyond the Riff{% endblock %}
-{% block content %}<section class="page-section"><div class="wrap login-wrap"><div class="section-kicker">Restricted access</div><h1 class="page-title">Admin Login</h1><p class="muted">Authorized store owner access only.</p><form method="post" class="checkout-form login-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>USERNAME<input name="username" required maxlength="80" autocomplete="username"></label><label>PASSWORD<input type="password" name="password" required autocomplete="current-password"></label><button class="btn" type="submit">SIGN IN</button></form></div></section>{% endblock %}
+{% block title %}Admin — Beyond the Riff{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap wrap--narrow">
+    <div class="auth__card" style="margin-inline:auto">
+      <div class="auth__head">
+        <span class="kicker">Restricted</span>
+        <h1 style="font-size:clamp(28px,7vw,44px)">Admin</h1>
+        <p class="muted">Store owner access only.</p>
+      </div>
+      <form method="post" class="auth__form" data-busy>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="field">
+          <span class="field__label">Username</span>
+          <input class="input" name="username" required maxlength="80" autocomplete="username">
+        </label>
+        <label class="field">
+          <span class="field__label">Password</span>
+          <input class="input" type="password" name="password" required autocomplete="current-password">
+        </label>
+        <button class="btn btn--primary btn--block" type="submit">Sign in</button>
+      </form>
+      <a class="link-arrow" href="{{ url_for('index') }}">Back to the shop</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

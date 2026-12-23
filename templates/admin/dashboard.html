@@ -1,6 +1,30 @@
 {% extends "admin/base_admin.html" %}
+{% block title %}Overview — Beyond the Riff{% endblock %}
 {% block admin_content %}
-<div class="stats-grid"><div class="stat-card"><span>PRODUCTS</span><strong>{{ products_count }}</strong></div><div class="stat-card"><span>ALL ORDERS</span><strong>{{ orders_count }}</strong></div><div class="stat-card"><span>NEW ORDERS</span><strong>{{ new_orders }}</strong></div></div>
-<div class="admin-heading"><h2>Recent orders</h2><a class="btn btn-small" href="{{ url_for('admin_orders') }}">ALL ORDERS</a></div>
-{% if recent_orders %}<div class="admin-table"><div class="admin-table-head"><span>ORDER</span><span>CUSTOMER</span><span>TOTAL</span><span>STATUS</span></div>{% for order in recent_orders %}<a class="admin-table-row" href="{{ url_for('admin_order_detail', order_id=order.id) }}"><span>#{{ order.id }}</span><span>{{ order.customer_name }}</span><span>EGP {{ "%.2f"|format(order.total) }}</span><span class="status {{ order.status }}">{{ order.status }}</span></a>{% endfor %}</div>{% else %}<p class="muted">No orders yet.</p>{% endif %}
+<div class="stats">
+  <div class="stat"><span>Products</span><strong>{{ products_count }}</strong></div>
+  <div class="stat"><span>All orders</span><strong>{{ orders_count }}</strong></div>
+  <div class="stat"><span>New orders</span><strong>{{ new_orders }}</strong></div>
+</div>
+
+<div class="between" style="margin-top:10px">
+  <h2 style="font-size:20px">Recent orders</h2>
+  <a class="btn btn--secondary btn--sm" href="{{ url_for('admin_orders') }}">All orders</a>
+</div>
+
+{% if recent_orders %}
+  <div class="table" style="--cols: 80px 1.4fr 110px 110px">
+    <div class="table__head"><span>Order</span><span>Customer</span><span>Total</span><span>Status</span></div>
+    {% for order in recent_orders %}
+      <a class="table__row" href="{{ url_for('admin_order_detail', order_id=order.id) }}">
+        <b>#{{ "%04d"|format(order.id) }}</b>
+        <span>{{ order.customer_name }}</span>
+        <span>{{ order.total|money }}</span>
+        <span class="status status--{{ order.status }}">{{ order.status }}</span>
+      </a>
+    {% endfor %}
+  </div>
+{% else %}
+  <p class="muted">No orders yet.</p>
+{% endif %}
 {% endblock %}

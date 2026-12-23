@@ -1,17 +1,75 @@
 {% extends "admin/base_admin.html" %}
+{% block title %}{{ "Edit product" if product.id else "New product" }} — Beyond the Riff{% endblock %}
 {% block admin_content %}
-<div class="admin-heading"><h2>{{ "Edit product" if product.id else "New product" }}</h2><a class="text-link" href="{{ url_for('admin_products') }}">← BACK TO PRODUCTS</a></div>
-<form method="post" enctype="multipart/form-data" class="admin-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <label>PRODUCT NAME<input name="name" required value="{{ product.name or '' }}"></label>
-  <label>URL SLUG<input name="slug" required value="{{ product.slug or '' }}" placeholder="example-black-tee"></label>
-  <label>DESCRIPTION<textarea name="description" rows="4">{{ product.description or '' }}</textarea></label>
-  <div class="form-grid"><label>PRICE (EGP)<input type="number" name="price" min="0" step="0.01" required value="{{ product.price or '' }}"></label><label>STOCK<input type="number" name="stock" min="0" required value="{{ product.stock if product.id else 0 }}"></label></div>
-  <label>CATEGORY<select name="category"><option value="graphic" {% if product.category == 'graphic' %}selected{% endif %}>Graphic tees</option><option value="dark" {% if product.category == 'dark' %}selected{% endif %}>Dark classics</option></select></label>
-  <label>UPLOAD PRODUCT IMAGE (JPG, PNG, WEBP — MAX 5 MB)<input type="file" name="product_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
-  <label>OR IMAGE URL (OPTIONAL)<input type="url" name="image_url" value="{{ product.image_url or '' }}" placeholder="https://..."></label>
-  {% if product.image_url %}<div class="upload-preview"><span>CURRENT IMAGE</span><img src="{{ product.image_url }}" alt="Current product image"></div>{% endif %}
-  <label>SIZES (comma separated)<input name="sizes" value="{{ product.sizes or 'S,M,L,XL' }}"></label>
-  <label class="check-label"><input type="checkbox" name="is_active" {% if not product.id or product.is_active %}checked{% endif %}> Visible in storefront</label>
-  <button class="btn">SAVE PRODUCT</button>
+<div class="between">
+  <h2 style="font-size:20px">{{ "Edit product" if product.id else "New product" }}</h2>
+  <a class="link-arrow" href="{{ url_for('admin_products') }}">Back to products</a>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="admin-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <label class="field">
+    <span class="field__label">Product name</span>
+    <input class="input" name="name" required value="{{ product.name or '' }}">
+  </label>
+
+  <label class="field">
+    <span class="field__label">URL slug</span>
+    <input class="input" name="slug" required value="{{ product.slug or '' }}" placeholder="example-black-tee">
+  </label>
+
+  <label class="field">
+    <span class="field__label">Description</span>
+    <textarea class="textarea" name="description" rows="4">{{ product.description or '' }}</textarea>
+  </label>
+
+  <div class="form-grid">
+    <label class="field">
+      <span class="field__label">Price (EGP)</span>
+      <input class="input" type="number" name="price" min="0" step="1" required value="{{ product.price or '' }}">
+    </label>
+    <label class="field">
+      <span class="field__label">Stock</span>
+      <input class="input" type="number" name="stock" min="0" required value="{{ product.stock if product.id else 0 }}">
+    </label>
+  </div>
+
+  <label class="field">
+    <span class="field__label">Category</span>
+    <select class="select" name="category">
+      <option value="graphic" {% if product.category == 'graphic' %}selected{% endif %}>Graphic tees</option>
+      <option value="dark" {% if product.category == 'dark' %}selected{% endif %}>Dark classics</option>
+    </select>
+  </label>
+
+  <label class="field">
+    <span class="field__label">Upload image <span class="opt">JPG, PNG or WEBP, max 5 MB</span></span>
+    <input class="input" type="file" name="product_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+  </label>
+
+  <label class="field">
+    <span class="field__label">Or image URL <span class="opt">optional</span></span>
+    <input class="input" type="url" name="image_url" value="{{ product.image_url or '' }}" placeholder="https://...">
+  </label>
+
+  {% if product.image_url %}
+    <div class="upload-preview">
+      <span class="mono">Current image</span>
+      <img src="{{ product.image_url }}" alt="Current product image">
+    </div>
+  {% endif %}
+
+  <label class="field">
+    <span class="field__label">Sizes <span class="opt">comma separated</span></span>
+    <input class="input" name="sizes" value="{{ product.sizes or 'S,M,L,XL' }}">
+  </label>
+
+  <label class="check">
+    <input type="checkbox" name="is_active" {% if not product.id or product.is_active %}checked{% endif %}>
+    <span>Visible in the storefront</span>
+  </label>
+
+  <button class="btn btn--primary" type="submit">Save product</button>
 </form>
 {% endblock %}

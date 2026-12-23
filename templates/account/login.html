@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ t('login_title') }} — {{ t('brand_full') }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap auth">
+    <div class="auth__card">
+      <div class="auth__head">
+        <span class="kicker">{{ t('account_kicker') }}</span>
+        <h1>{{ t('login_title') }}</h1>
+        <p class="muted">{{ t('login_lead') }}</p>
+      </div>
+
+      {% if error %}
+        <div class="flash flash--error" role="alert">{{ error }}</div>
+      {% endif %}
+
+      <form method="post" class="auth__form" data-busy novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+
+        <label class="field">
+          <span class="field__label">{{ t('login_email') }}</span>
+          <input class="input" type="email" name="email" required autocomplete="email"
+                 value="{{ email_value }}" inputmode="email" spellcheck="false"
+                 {% if error %}aria-invalid="true"{% endif %}>
+        </label>
+
+        <label class="field">
+          <span class="field__label">{{ t('login_password') }}</span>
+          <input class="input" type="password" name="password" required autocomplete="current-password"
+                 {% if error %}aria-invalid="true"{% endif %}>
+        </label>
+
+        <button class="btn btn--primary btn--block" type="submit">{{ t('login_btn') }}</button>
+      </form>
+
+      <p class="auth__alt">{{ t('login_new') }}
+        <a href="{{ url_for('account_register') }}">{{ t('login_create') }}</a>
+      </p>
+
+      <div class="auth__divider"><span class="mono">{{ 'أو' if lang == 'ar' else 'or' }}</span></div>
+
+      <a class="btn btn--secondary btn--block" href="{{ url_for('index') }}#collection">{{ t('login_guest') }}</a>
+    </div>
+
+    <aside class="auth__aside">
+      <div class="media">
+        <img src="{{ url_for('static', filename='img/demo/aside.jpg') }}" alt="" width="900" height="1125">
+      </div>
+      <p class="kicker">{{ t('tagline') }}</p>
+      <p class="lead">{{ t('login_lead') }}</p>
+    </aside>
+  </div>
+</section>
+{% endblock %}

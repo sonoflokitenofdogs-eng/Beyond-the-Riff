@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ t('orders_title') }} — {{ t('brand_full') }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="shead">
+      <span class="kicker">{{ t('account_kicker') }}</span>
+      <div class="shead__row">
+        <h1>{{ t('orders_title') }}</h1>
+        <span class="mono">{{ customer.name }} · {{ customer.email }}</span>
+      </div>
+      <p class="shead__note">{{ t('orders_lead') }}</p>
+    </div>
+
+    {% if orders %}
+      <div class="orders">
+        {% for order in orders %}
+          <article class="order-card">
+            <div class="order-card__top">
+              <span class="order-card__id">#{{ "%04d"|format(order.id) }}</span>
+              <span class="status status--{{ order.status }}">{{ status_label(order.status) }}</span>
+            </div>
+            <span class="order-card__date"><bdi>{{ order.created_at.strftime('%d %b %Y') }}</bdi></span>
+            <div class="order-card__items">
+              {% for item in order.items[:3] %}
+                <span>
+                  <span>{{ item.product_name }} · {{ t('cart_size') }} {{ item.size }} · ×{{ item.quantity }}</span>
+                  <span>{{ item.unit_price|money }}</span>
+                </span>
+              {% endfor %}
+              {% if order.items|length > 3 %}
+                <span class="mono">+{{ order.items|length - 3 }} {{ t('items') }}</span>
+              {% endif %}
+            </div>
+            <div class="order-card__foot">
+              <span class="mono">{{ order.items|length }} {{ t('items') }}</span>
+              <span class="order-card__total">{{ t('ok_total') }} · {{ order.total|money }}</span>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty">
+        <h2>{{ t('orders_empty') }}</h2>
+        <a class="btn btn--primary" href="{{ url_for('index') }}#collection">{{ t('orders_shop') }}</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

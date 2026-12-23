@@ -1,2 +1,58 @@
 {% extends "base.html" %}
-{% block content %}<section class="page-section"><div class="wrap narrow"><div class="section-kicker">Get in touch</div><h1 class="page-title">Contact.</h1><p class="long-copy">Questions about sizing, an order, or a product? Reach out using your preferred channel once the store's official contact details are added.</p><div class="contact-card"><strong>BEYOND THE RIFF</strong><p>Replace this section with your official business email, phone number and social links before launch.</p></div></div></section>{% endblock %}
+{% block title %}{{ t('contact') }} — {{ t('brand_full') }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="shead">
+      <span class="kicker">{{ t('help') }}</span>
+      <h1>{{ t('contact') }}</h1>
+      <p class="shead__note">{{ t('delivery_note') }}</p>
+    </div>
+
+    <div class="cart">
+      <div class="cart__list">
+        <a class="cart-row" href="https://wa.me/{{ shop_whatsapp|replace('+', '')|replace(' ', '') }}" rel="noopener">
+          <div class="cart-row__main" style="grid-column:1 / -1">
+            <span class="cart-row__meta">WhatsApp</span>
+            <h3 class="cart-row__name">{{ shop_whatsapp }}</h3>
+            <span class="cart-row__meta">{{ t('delivery_short') }}</span>
+          </div>
+        </a>
+        <a class="cart-row" href="mailto:{{ shop_email }}">
+          <div class="cart-row__main" style="grid-column:1 / -1">
+            <span class="cart-row__meta">Email</span>
+            <h3 class="cart-row__name">{{ shop_email }}</h3>
+            <span class="cart-row__meta">{{ t('co_phone_hint') }}</span>
+          </div>
+        </a>
+        <a class="cart-row" href="https://instagram.com/{{ shop_instagram|replace('@', '') }}" rel="noopener">
+          <div class="cart-row__main" style="grid-column:1 / -1">
+            <span class="cart-row__meta">Instagram</span>
+            <h3 class="cart-row__name">{{ shop_instagram }}</h3>
+            <span class="cart-row__meta">{{ t('hero_meta_2') }}</span>
+          </div>
+        </a>
+      </div>
+
+      <aside class="panel">
+        <span class="panel__title">{{ t('help') }}</span>
+        <div class="trust">
+          <div class="trust__item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7h13v8H3zM16 10h3l2 3v2h-5z"/><circle cx="7" cy="17" r="1.6"/><circle cx="18" cy="17" r="1.6"/></svg>
+            <span>{{ t('trust_1') }}</span>
+          </div>
+          <div class="trust__item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 12a8 8 0 1 1 2.3 5.6"/><path d="M4 18v-5h5"/></svg>
+            <span>{{ t('trust_2') }}</span>
+          </div>
+          <div class="trust__item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 7 10 17l-5-5"/></svg>
+            <span>{{ t('trust_3') }}</span>
+          </div>
+        </div>
+        <a class="btn btn--secondary btn--block" href="{{ url_for('index') }}#collection">{{ t('cart_keep') }}</a>
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}

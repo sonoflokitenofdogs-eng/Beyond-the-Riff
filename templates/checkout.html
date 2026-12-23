@@ -1,12 +1,85 @@
 {% extends "base.html" %}
-{% block title %}Checkout — Beyond the Riff{% endblock %}
-{% block content %}<section class="page-section"><div class="wrap narrow">
-  <div class="section-kicker">One last step</div><h1 class="page-title">Checkout</h1>
-  <div class="checkout-layout"><form method="post" class="checkout-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label>FULL NAME<input name="customer_name" required maxlength="160" autocomplete="name"></label>
-    <label>PHONE NUMBER<input name="phone" required maxlength="40" autocomplete="tel"></label>
-    <label>DELIVERY ADDRESS<textarea name="address" required rows="3" autocomplete="street-address"></textarea></label>
-    <label>ORDER NOTES <span class="muted">(optional)</span><textarea name="notes" rows="3"></textarea></label>
-    <button class="btn" type="submit">PLACE ORDER — EGP {{ "%.2f"|format(total) }}</button>
-  </form><aside class="order-summary"><h3>ORDER SUMMARY</h3><p>Subtotal <strong>EGP {{ "%.2f"|format(total) }}</strong></p><p class="muted small">Payment method: Cash on delivery / manual confirmation.</p></aside></div>
-</div></section>{% endblock %}
+{% block title %}{{ t('co_title') }} — {{ t('brand_full') }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="shead">
+      <span class="kicker">{{ t('co_kicker') }}</span>
+      <div class="shead__row">
+        <h1>{{ t('co_title') }}</h1>
+        <span class="co__step"><b>01</b> {{ t('co_step1') }} <span class="muted">/ 02 {{ t('co_step2') }}</span></span>
+      </div>
+    </div>
+
+    <div class="co">
+      <form method="post" class="co__form" data-busy novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        {% if not customer %}
+          <p class="auth__alt" style="font-size:13px">
+            {{ t('co_guest_hint') }}
+            <a href="{{ url_for('account_login', next='/checkout') }}">{{ t('signin') }}</a>
+          </p>
+        {% endif %}
+
+        <label class="field">
+          <span class="field__label">{{ t('co_name') }}</span>
+          <input class="input" type="text" name="customer_name" required maxlength="160" autocomplete="name"
+                 value="{{ customer.name if customer else '' }}">
+        </label>
+
+        <label class="field">
+          <span class="field__label">{{ t('co_phone') }}</span>
+          <input class="input" type="tel" name="phone" required maxlength="40" autocomplete="tel"
+                 inputmode="tel" placeholder="01xxxxxxxxx"
+                 value="{{ customer.phone if customer else '' }}">
+          <span class="field__hint">{{ t('co_phone_hint') }}</span>
+        </label>
+
+        <label class="field">
+          <span class="field__label">{{ t('co_address') }}</span>
+          <textarea class="textarea" name="address" required rows="3" autocomplete="street-address"></textarea>
+        </label>
+
+        <label class="field">
+          <span class="field__label">{{ t('co_notes') }} <span class="opt">{{ t('co_optional') }}</span></span>
+          <textarea class="textarea" name="notes" rows="2"></textarea>
+        </label>
+
+        <button class="btn btn--primary btn--block btn--split" type="submit">
+          <span>{{ t('co_place') }}</span>
+          <span class="btn__price">{{ total|money }}</span>
+        </button>
+        <p class="note-line">{{ t('co_terms') }}</p>
+        <a class="link-arrow" href="{{ url_for('cart') }}">{{ t('co_back') }}</a>
+      </form>
+
+      <aside class="panel co__summary">
+        <span class="panel__title">{{ t('co_summary') }}</span>
+
+        <div class="co__items">
+          {% for product, size, qty, price in lines %}
+            <div class="co__item">
+              <div class="media {% if not product.image_url %}media--empty{% endif %}">
+                {% if product.image_url %}
+                  <img src="{{ product.image_url }}" alt="" width="1000" height="1250">
+                {% endif %}
+              </div>
+              <div class="co__item-name">
+                <b>{{ product.name }}</b>
+                <span>{{ t('cart_size') }} {{ size }} · ×{{ qty }}</span>
+              </div>
+              <span class="mono">{{ (price * qty)|money }}</span>
+            </div>
+          {% endfor %}
+        </div>
+
+        <div class="sum-line"><span>{{ t('cart_subtotal') }}</span><strong>{{ total|money }}</strong></div>
+        <div class="sum-line"><span>{{ t('cart_delivery') }}</span><span class="muted">{{ t('cart_delivery_val') }}</span></div>
+        <div class="sum-line sum-line--total"><span>{{ t('cart_total') }}</span><strong>{{ total|money }}</strong></div>
+        <p class="note-line">{{ t('cart_note') }}</p>
+      </aside>
+    </div>
+  </div>
+</section>
+{% endblock %}

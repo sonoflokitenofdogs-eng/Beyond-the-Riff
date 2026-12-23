@@ -1,0 +1,4 @@
+<span class="logo {{ logo_class|default('logo--md') }}">
+  <img class="logo__img logo__img--light" src="{{ url_for('static', filename='img/logo-light.png') }}" alt="{{ logo_alt|default('Beyond the Riff') }}" width="512" height="515" decoding="async">
+  <img class="logo__img logo__img--dark" src="{{ url_for('static', filename='img/logo-dark.png') }}" alt="" width="512" height="515" decoding="async">
+</span>

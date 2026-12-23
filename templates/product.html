@@ -1,18 +1,156 @@
 {% extends "base.html" %}
-{% block title %}{{ product.name }} — Beyond the Riff{% endblock %}
+{% block title %}{{ product.name }} — {{ t('brand_full') }}{% endblock %}
 {% block content %}
-<section class="page-section"><div class="wrap product-detail">
-  <div class="detail-art">{% if product.image_url %}<img src="{{ product.image_url }}" alt="{{ product.name }}">{% else %}<div class="shirt-print large"><span class="sigil">✠</span><strong>{{ product.name|upper }}</strong><small>BEYOND THE RIFF</small></div>{% endif %}</div>
-  <div class="detail-copy"><div class="section-kicker">{{ product.category }} / BEYOND THE RIFF</div><h1 class="detail-title">{{ product.name }}</h1><div class="detail-price">EGP {{ "%.2f"|format(product.price) }}</div><p>{{ product.description or "A dark essential for a louder identity." }}</p>
-    <p class="stock-note">{% if product.stock > 0 %}{{ product.stock }} in stock{% else %}Currently sold out{% endif %}</p>
-    {% if product.stock > 0 %}
-    <form method="post" action="{{ url_for('add_to_cart', product_id=product.id) }}" class="buy-form">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <label>SIZE<select name="size" required>{% for size in product.sizes.split(',') %}<option value="{{ size.strip() }}">{{ size.strip() }}</option>{% endfor %}</select></label>
-      <label>QTY<input type="number" name="quantity" min="1" max="10" value="1"></label>
-      <button class="btn" type="submit" data-i18n="addToBag">ADD TO BAG +</button>
-    </form>{% endif %}
-    <a class="back-link" href="{{ url_for('index') }}#collection">← Back to collection</a>
+{% set sizes = product.sizes.split(',') if product.sizes else [] %}
+
+<div class="wrap">
+  <nav class="crumbs" aria-label="breadcrumb">
+    <a href="{{ url_for('index') }}">{{ t('crumb_home') }}</a>
+    <span>/</span>
+    <span>{{ product.category }}</span>
+    <span>/</span>
+    <span>{{ product.name }}</span>
+  </nav>
+</div>
+
+<section class="section section--tight">
+  <div class="wrap pdp">
+    <div class="pdp__media media {% if not product.image_url %}media--empty{% endif %}">
+      {% if product.image_url %}
+        <img src="{{ product.image_url }}" alt="{{ product.name }}" width="1000" height="1250" fetchpriority="high">
+      {% else %}
+        <span class="media__fallback">
+          <strong>{{ product.name }}</strong>
+          <span>{{ '%02d'|format(position) }} / {{ '%02d'|format(catalogue_size) }}</span>
+        </span>
+      {% endif %}
+      <span class="pdp__index">{{ '%02d'|format(position) }} / {{ '%02d'|format(catalogue_size) }}</span>
+    </div>
+
+    <div class="pdp__info">
+      <span class="kicker">{{ product.category }} — {{ t('hero_meta_1') }}</span>
+      <h1 class="pdp__title">{{ product.name }}</h1>
+
+      <div class="pdp__price-row">
+        <span class="pdp__price">{{ product.price|money }}</span>
+        <span class="pill">{{ t('pdp_tax') }}</span>
+      </div>
+
+      <p class="pdp__desc">{{ product.description or t('feature_lead') }}</p>
+
+      {% if product.stock > 0 %}
+        <form method="post" action="{{ url_for('add_to_cart', product_id=product.id) }}" class="pdp__form" data-busy>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <div>
+            <div class="field__label">
+              <span>{{ t('pdp_sizes') }}</span>
+              <a href="#size-guide" style="border-bottom:1px solid var(--rule-2)">{{ t('pdp_size_guide') }}</a>
+            </div>
+            <div class="segmented">
+              {% for size in sizes %}
+                {% set value = size.strip() %}
+                <input type="radio" name="size" id="size-{{ loop.index }}" value="{{ value }}"
+                       {% if loop.first %}checked{% endif %} required>
+                <label for="size-{{ loop.index }}">{{ value }}</label>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="pdp__buy">
+            <div class="field__label"><span>{{ t('pdp_qty') }}</span></div>
+            <div class="stepper">
+              <button type="button" data-step="down" aria-label="-">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg>
+              </button>
+              <input type="number" name="quantity" value="1" min="1" max="{{ 10 if product.stock > 10 else product.stock }}"
+                     inputmode="numeric" aria-label="{{ t('pdp_qty') }}">
+              <button type="button" data-step="up" aria-label="+">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+            </div>
+            <button class="btn btn--primary btn--block btn--split" type="submit">
+              <span>{{ t('add_to_bag') }}</span>
+              <span class="btn__price">{{ product.price|money }}</span>
+            </button>
+          </div>
+
+          <p class="pdp__stock {% if product.stock <= 3 %}pdp__stock--low{% endif %}">
+            {% if product.stock <= 3 %}{{ t('stock_low') }} · {{ product.stock }}{% else %}{{ t('stock_in') }}{% endif %}
+          </p>
+        </form>
+      {% else %}
+        <div class="pdp__form">
+          <p class="pdp__stock pdp__stock--out">{{ t('stock_out') }}</p>
+          <a class="btn btn--secondary btn--block" href="{{ url_for('index') }}#collection">{{ t('cart_keep') }}</a>
+        </div>
+      {% endif %}
+
+      <div class="accordion">
+        <details open>
+          <summary>{{ t('acc_fit') }}</summary>
+          <div class="acc__body"><p>{{ t('acc_fit_body') }}</p></div>
+        </details>
+        <details>
+          <summary>{{ t('acc_print') }}</summary>
+          <div class="acc__body"><p>{{ t('acc_print_body') }}</p></div>
+        </details>
+        <details id="size-guide">
+          <summary>{{ t('pdp_size_guide') }}</summary>
+          <div class="acc__body">
+            <table class="size-table">
+              <thead>
+                <tr><th>{{ t('size_table_head') }}</th><th>{{ t('size_table_chest') }}</th><th>{{ t('size_table_length') }}</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>S</td><td>96</td><td>68</td></tr>
+                <tr><td>M</td><td>102</td><td>70</td></tr>
+                <tr><td>L</td><td>108</td><td>72</td></tr>
+                <tr><td>XL</td><td>114</td><td>74</td></tr>
+                <tr><td>XXL</td><td>120</td><td>76</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+        <details>
+          <summary>{{ t('acc_delivery') }}</summary>
+          <div class="acc__body"><p>{{ t('acc_delivery_body') }}</p></div>
+        </details>
+        <details>
+          <summary>{{ t('acc_care') }}</summary>
+          <div class="acc__body"><p>{{ t('acc_care_body') }}</p></div>
+        </details>
+      </div>
+    </div>
   </div>
-</div></section>
+</section>
+
+{% if others %}
+<section class="section section--tight">
+  <div class="wrap">
+    <div class="shead">
+      <span class="kicker">{{ t('also_drop') }}</span>
+    </div>
+    <div class="grid">
+      {% for item in others %}
+        <article class="pcard" data-category="{{ item.category }}">
+          <a class="pcard__media media {% if not item.image_url %}media--empty{% endif %}"
+             href="{{ url_for('product_detail', slug=item.slug) }}">
+            {% if item.image_url %}
+              <img src="{{ item.image_url }}" alt="{{ item.name }}" loading="lazy" width="1000" height="1250">
+            {% else %}
+              <span class="media__fallback"><strong>{{ item.name }}</strong></span>
+            {% endif %}
+          </a>
+          <div class="pcard__body">
+            <span class="pcard__cat">{{ item.category }}</span>
+            <h3 class="pcard__name"><a href="{{ url_for('product_detail', slug=item.slug) }}">{{ item.name }}</a></h3>
+            <div class="pcard__foot"><span class="pcard__price">{{ item.price|money }}</span></div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
 {% endblock %}

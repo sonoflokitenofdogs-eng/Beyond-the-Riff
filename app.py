@@ -1,4 +1,5 @@
 import os
+import re
 import secrets
 from datetime import datetime
 from decimal import Decimal
@@ -14,10 +15,31 @@ from sqlalchemy import text
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 
+from i18n import translate
+
 db = SQLAlchemy()
 login_manager = LoginManager()
 csrf = CSRFProtect()
 limiter = Limiter(key_func=get_remote_address, default_limits=[])
+
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[A-Za-z]{2,}$")
+
+
+def t(key, **kwargs):
+    """Translate a chrome string for the language in the current session."""
+    return translate(key, session.get("lang", "en"), **kwargs)
+
+
+def normalize_phone(value):
+    """Reduce an Egyptian number to its 10 significant digits for matching."""
+    digits = re.sub(r"\D", "", value or "")
+    if digits.startswith("0020"):
+        digits = digits[4:]
+    elif digits.startswith("20"):
+        digits = digits[2:]
+    if digits.startswith("0"):
+        digits = digits[1:]
+    return digits[-10:]
 
 
 def database_uri():
@@ -31,6 +53,28 @@ class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
+
+    def set_password(self, password):
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password):
+        return check_password_hash(self.password_hash, password)
+
+
+class Customer(UserMixin, db.Model):
+    """Storefront customer. Separate from the admin User table on purpose."""
+
+    __tablename__ = "customer"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    email = db.Column(db.String(180), unique=True, nullable=False, index=True)
+    phone = db.Column(db.String(40), nullable=False, index=True)
+    password_hash = db.Column(db.String(255), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def get_id(self):
+        return "c%d" % self.id
 
     def set_password(self, password):
         self.password_hash = generate_password_hash(password)
@@ -61,6 +105,7 @@ class Order(db.Model):
     notes = db.Column(db.Text, default="")
     status = db.Column(db.String(30), default="new", nullable=False)
     total = db.Column(db.Numeric(10, 2), nullable=False, default=0)
+    customer_id = db.Column(db.Integer, db.ForeignKey("customer.id"), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
     items = db.relationship("OrderItem", backref="order", cascade="all, delete-orphan", lazy=True)
 
@@ -77,7 +122,12 @@ class OrderItem(db.Model):
 
 @login_manager.user_loader
 def load_user(user_id):
-    return db.session.get(User, int(user_id))
+    try:
+        if user_id.startswith("c"):
+            return db.session.get(Customer, int(user_id[1:]))
+        return db.session.get(User, int(user_id))
+    except (ValueError, TypeError):
+        return None
 
 
 def admin_required(view):
@@ -99,6 +149,9 @@ def create_app():
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=os.getenv("COOKIE_SECURE", "false").lower() == "true",
         MAX_CONTENT_LENGTH=5 * 1024 * 1024,
+        SHOP_WHATSAPP=os.getenv("SHOP_WHATSAPP", "+201000000000"),
+        SHOP_EMAIL=os.getenv("SHOP_EMAIL", "hello@beyondtheriff.com"),
+        SHOP_INSTAGRAM=os.getenv("SHOP_INSTAGRAM", "@beyondtheriff"),
     )
     db.init_app(app)
     login_manager.init_app(app)
@@ -108,11 +161,46 @@ def create_app():
     limiter.init_app(app)
     login_manager.session_protection = "strong"
 
+    @app.before_request
+    def resolve_language():
+        requested = request.args.get("lang")
+        if requested in ("en", "ar"):
+            session["lang"] = requested
+        lang = session.get("lang", "en")
+        return None
+
     @app.context_processor
-    def inject_cart_count():
+    def inject_globals():
         cart = session.get("cart", {})
-        return {"cart_count": sum(int(item.get("quantity", 0)) for item in cart.values()),
-                "now_year": datetime.utcnow().year}
+        lang = session.get("lang", "en")
+        customer = current_user if isinstance(current_user, Customer) else None
+
+        def lang_url(code):
+            return request.path + "?lang=" + code
+
+        return {
+            "cart_count": sum(int(item.get("quantity", 0)) for item in cart.values()),
+            "now_year": datetime.utcnow().year,
+            "customer": customer,
+            "lang": lang,
+            "dir": "rtl" if lang == "ar" else "ltr",
+            "t": t,
+            "lang_url": lang_url,
+            "status_label": lambda status: translate("status_" + status, lang),
+            "shop_whatsapp": app.config["SHOP_WHATSAPP"],
+            "shop_email": app.config["SHOP_EMAIL"],
+            "shop_instagram": app.config["SHOP_INSTAGRAM"],
+        }
+
+    @app.template_filter("money")
+    def money_filter(value):
+        try:
+            amount = Decimal(str(value))
+        except Exception:
+            return "EGP —"
+        if amount == amount.to_integral_value():
+            return "EGP {:,}".format(int(amount))
+        return "EGP {:,.2f}".format(amount)
 
     @app.route("/")
     def index():
@@ -122,7 +210,11 @@ def create_app():
     @app.route("/product/<slug>")
     def product_detail(slug):
         product = Product.query.filter_by(slug=slug, is_active=True).first_or_404()
-        return render_template("product.html", product=product)
+        catalogue = Product.query.filter_by(is_active=True).order_by(Product.created_at.desc()).all()
+        position = [item.id for item in catalogue].index(product.id) + 1
+        others = [item for item in catalogue if item.id != product.id][:3]
+        return render_template("product.html", product=product, position=position,
+                               catalogue_size=len(catalogue), others=others)
 
     @app.post("/cart/add/<int:product_id>")
     def add_to_cart(product_id):
@@ -131,21 +223,21 @@ def create_app():
         quantity = max(1, min(int(request.form.get("quantity", 1) or 1), 10))
         allowed_sizes = [s.strip() for s in (product.sizes or "").split(",") if s.strip()]
         if size not in allowed_sizes:
-            flash("Choose a valid size before adding this item.", "error")
+            flash(t("err_size"), "error")
             return redirect(request.referrer or url_for("index"))
         if product.stock < quantity:
-            flash("Not enough stock available for this quantity.", "error")
+            flash(t("err_stock"), "error")
             return redirect(request.referrer or url_for("index"))
         cart = session.get("cart", {})
         key = f"{product.id}:{size}"
         current_qty = int(cart.get(key, {}).get("quantity", 0))
         if current_qty + quantity > product.stock:
-            flash("Your bag quantity exceeds available stock.", "error")
+            flash(t("err_stock"), "error")
             return redirect(request.referrer or url_for("index"))
         cart[key] = {"product_id": product.id, "name": product.name, "price": str(product.price),
                      "size": size, "quantity": current_qty + quantity, "image_url": product.image_url or ""}
         session["cart"] = cart
-        flash(f"{product.name} added to your bag.", "success")
+        flash(t("msg_added", name=product.name), "success")
         return redirect(request.referrer or url_for("index"))
 
     @app.route("/cart")
@@ -156,7 +248,7 @@ def create_app():
             price = Decimal(str(item["price"]))
             qty = int(item["quantity"])
             subtotal += price * qty
-            cart_items.append({**item, "key": key, "line_total": price * qty})
+            cart_items.append({**item, "key": key, "price": price, "line_total": price * qty})
         return render_template("cart.html", items=cart_items, subtotal=subtotal)
 
     @app.post("/cart/update")
@@ -184,7 +276,7 @@ def create_app():
     def checkout():
         cart = session.get("cart", {})
         if not cart:
-            flash("Your bag is empty.", "error")
+            flash(t("err_cart_empty"), "error")
             return redirect(url_for("index"))
         lines, total = [], Decimal("0.00")
         for key, item in cart.items():
@@ -202,10 +294,12 @@ def create_app():
             address = request.form.get("address", "").strip()
             notes = request.form.get("notes", "").strip()
             if not name or not phone or not address:
-                flash("Name, phone and delivery address are required.", "error")
-                return render_template("checkout.html", total=total)
+                flash(t("err_required"), "error")
+                return render_template("checkout.html", total=total, lines=lines)
             order = Order(customer_name=name, phone=phone, address=address, notes=notes,
                           total=total, status="new")
+            if isinstance(current_user, Customer):
+                order.customer_id = current_user.id
             db.session.add(order)
             for product, size, qty, price in lines:
                 product.stock -= qty
@@ -214,7 +308,126 @@ def create_app():
             db.session.commit()
             session["cart"] = {}
             return render_template("order_success.html", order=order)
-        return render_template("checkout.html", total=total)
+        return render_template("checkout.html", total=total, lines=lines)
+
+    # ---------------- customer accounts ----------------
+    def customer_required(view):
+        @wraps(view)
+        def wrapped(*args, **kwargs):
+            if not isinstance(current_user, Customer):
+                flash(t("err_customer_only"), "error")
+                return redirect(url_for("account_login", next=request.path))
+            return view(*args, **kwargs)
+        return wrapped
+
+    def link_orders_to(customer):
+        """Claim guest orders placed with the same phone number."""
+        digits = normalize_phone(customer.phone)
+        if not digits:
+            return
+        changed = False
+        for order in Order.query.filter(Order.customer_id.is_(None)).all():
+            if normalize_phone(order.phone) == digits:
+                order.customer_id = customer.id
+                changed = True
+        if changed:
+            db.session.commit()
+
+    @app.route("/account/login", methods=["GET", "POST"])
+    @limiter.limit("15 per minute", methods=["POST"])
+    def account_login():
+        if isinstance(current_user, Customer):
+            return redirect(url_for("account_orders"))
+        error = None
+        email_value = ""
+        if request.method == "POST":
+            email_value = request.form.get("email", "").strip().lower()
+            password = request.form.get("password", "")
+            customer = Customer.query.filter_by(email=email_value).first()
+            if customer and customer.check_password(password):
+                cart = session.get("cart")
+                language = session.get("lang")
+                session.clear()
+                if cart:
+                    session["cart"] = cart
+                if language:
+                    session["lang"] = language
+                login_user(customer, fresh=True)
+                flash(t("msg_signed_in"), "success")
+                target = request.args.get("next") or request.form.get("next")
+                if target and target.startswith("/") and not target.startswith("//"):
+                    return redirect(target)
+                return redirect(url_for("account_orders"))
+            error = t("err_credentials")
+        return render_template("account/login.html", error=error, email_value=email_value)
+
+    @app.route("/account/register", methods=["GET", "POST"])
+    @limiter.limit("10 per minute", methods=["POST"])
+    def account_register():
+        if isinstance(current_user, Customer):
+            return redirect(url_for("account_orders"))
+        errors = {}
+        form = {"name": "", "email": "", "phone": ""}
+        if request.method == "POST":
+            form = {key: request.form.get(key, "").strip() for key in ("name", "email", "phone")}
+            form["email"] = form["email"].lower()
+            password = request.form.get("password", "")
+            confirm = request.form.get("confirm", "")
+            if not form["name"] or not form["email"] or not form["phone"] or not password:
+                errors["form"] = t("err_required")
+            if form["email"] and not EMAIL_RE.match(form["email"]):
+                errors["email"] = t("err_email")
+            if form["phone"] and len(normalize_phone(form["phone"])) < 10:
+                errors["phone"] = t("err_phone")
+            if password and len(password) < 8:
+                errors["password"] = t("err_password_short")
+            elif password and not (re.search(r"[A-Za-z]", password) and re.search(r"\d", password)):
+                errors["password"] = t("err_password_rules")
+            if password and confirm and password != confirm:
+                errors["confirm"] = t("err_password_match")
+            if not errors and Customer.query.filter_by(email=form["email"]).first():
+                errors["email"] = t("err_email_taken")
+            if not errors:
+                customer = Customer(name=form["name"], email=form["email"], phone=form["phone"])
+                customer.set_password(password)
+                db.session.add(customer)
+                db.session.commit()
+                link_orders_to(customer)
+                cart = session.get("cart")
+                language = session.get("lang")
+                session.clear()
+                if cart:
+                    session["cart"] = cart
+                if language:
+                    session["lang"] = language
+                login_user(customer, fresh=True)
+                flash(t("msg_registered"), "success")
+                return redirect(url_for("account_orders"))
+        return render_template("account/register.html", errors=errors, form=form)
+
+    @app.post("/account/logout")
+    def account_logout():
+        if isinstance(current_user, Customer):
+            logout_user()
+            flash(t("msg_signed_out"), "success")
+        return redirect(url_for("index"))
+
+    @app.route("/account")
+    @customer_required
+    def account_orders():
+        digits = normalize_phone(current_user.phone)
+        mine = Order.query.filter_by(customer_id=current_user.id).all()
+        seen = {order.id for order in mine}
+        loose = [order for order in Order.query.filter(Order.customer_id.is_(None)).all()
+                 if normalize_phone(order.phone) == digits and order.id not in seen]
+        orders = sorted(mine + loose, key=lambda order: order.created_at, reverse=True)
+        return render_template("account/orders.html", orders=orders)
+
+    @app.route("/styleguide")
+    def styleguide():
+        if not (app.debug or os.getenv("STYLEGUIDE") == "1"):
+            abort(404)
+        return render_template("styleguide.html")
 
     @app.route("/about")
     def about():
@@ -378,6 +591,15 @@ def create_app():
 
     with app.app_context():
         db.create_all()
+        # additive migration for databases created before customer accounts
+        try:
+            inspector = db.inspect(db.engine)
+            columns = [column["name"] for column in inspector.get_columns("order")]
+            if "customer_id" not in columns:
+                db.session.execute(text('ALTER TABLE "order" ADD COLUMN customer_id INTEGER'))
+                db.session.commit()
+        except Exception:
+            db.session.rollback()
         admin_username = os.getenv("ADMIN_USERNAME", "admin")
         admin_password = os.getenv("ADMIN_PASSWORD", "")
         if admin_password and not User.query.filter_by(username=admin_username).first():
@@ -387,14 +609,15 @@ def create_app():
             db.session.commit()
         if Product.query.count() == 0:
             seed = [
-                ("Rebel Soul Tee", "rebel-soul-tee", "A statement graphic tee for the ones who never blend in.", "graphic", 650, "S,M,L,XL,XXL", 20),
-                ("Crimson Ritual Tee", "crimson-ritual-tee", "Dark artwork. Heavy attitude. Everyday fit.", "graphic", 720, "S,M,L,XL,XXL", 15),
-                ("Midnight Reign Tee", "midnight-reign-tee", "A clean dark classic for after-hours energy.", "dark", 590, "S,M,L,XL", 18),
-                ("Iron Discipline Tee", "iron-discipline-tee", "Built for strength, sound and individuality.", "dark", 680, "S,M,L,XL,XXL", 12),
+                ("Rebel Soul Tee", "rebel-soul-tee", "A statement graphic tee for the ones who never blend in.", "graphic", 650, "S,M,L,XL,XXL", 20, "/static/img/demo/tee-04.jpg"),
+                ("Crimson Ritual Tee", "crimson-ritual-tee", "Dark artwork. Heavy attitude. Everyday fit.", "graphic", 720, "S,M,L,XL,XXL", 15, "/static/img/demo/tee-03.jpg"),
+                ("Midnight Reign Tee", "midnight-reign-tee", "A clean dark classic for after-hours energy.", "dark", 590, "S,M,L,XL", 18, "/static/img/demo/tee-02.jpg"),
+                ("Iron Discipline Tee", "iron-discipline-tee", "Built for strength, sound and individuality.", "dark", 680, "S,M,L,XL,XXL", 12, "/static/img/demo/tee-01.jpg"),
             ]
-            for name, slug, desc, category, price, sizes, stock in seed:
+            for name, slug, desc, category, price, sizes, stock, image_url in seed:
                 db.session.add(Product(name=name, slug=slug, description=desc, category=category,
-                                       price=price, sizes=sizes, stock=stock, is_active=True))
+                                       price=price, sizes=sizes, stock=stock, is_active=True,
+                                       image_url=image_url))
             db.session.commit()
     return app
 

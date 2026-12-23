@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ t('register_title') }} — {{ t('brand_full') }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap auth">
+    <div class="auth__card">
+      <div class="auth__head">
+        <span class="kicker">{{ t('account_kicker') }}</span>
+        <h1>{{ t('register_title') }}</h1>
+        <p class="muted">{{ t('register_lead') }}</p>
+      </div>
+
+      {% if errors.form %}
+        <div class="flash flash--error" role="alert">{{ errors.form }}</div>
+      {% endif %}
+
+      <div class="auth__rules">
+        <b>{{ t('rules_title') }}</b>
+        <ul>
+          <li>{{ t('rules_1') }}</li>
+          <li>{{ t('rules_2') }}</li>
+          <li>{{ t('rules_3') }}</li>
+        </ul>
+      </div>
+
+      <form method="post" class="auth__form" data-busy novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label class="field">
+          <span class="field__label">{{ t('register_name') }}</span>
+          <input class="input" type="text" name="name" required autocomplete="name" maxlength="120"
+                 value="{{ form.name }}" {% if errors.name %}aria-invalid="true"{% endif %}>
+        </label>
+
+        <label class="field">
+          <span class="field__label">{{ t('login_email') }}</span>
+          <input class="input" type="email" name="email" required autocomplete="email" maxlength="180"
+                 value="{{ form.email }}" inputmode="email" spellcheck="false"
+                 {% if errors.email %}aria-invalid="true"{% endif %}>
+          {% if errors.email %}<span class="field__error">{{ errors.email }}</span>{% endif %}
+        </label>
+
+        <label class="field">
+          <span class="field__label">{{ t('register_phone') }}</span>
+          <input class="input" type="tel" name="phone" required autocomplete="tel" maxlength="20"
+                 value="{{ form.phone }}" inputmode="tel" placeholder="01xxxxxxxxx"
+                 {% if errors.phone %}aria-invalid="true"{% endif %}>
+          {% if errors.phone %}
+            <span class="field__error">{{ errors.phone }}</span>
+          {% else %}
+            <span class="field__hint">{{ t('co_phone_hint') }}</span>
+          {% endif %}
+        </label>
+
+        <label class="field">
+          <span class="field__label">{{ t('login_password') }}</span>
+          <input class="input" type="password" name="password" required autocomplete="new-password"
+                 minlength="8" data-password {% if errors.password %}aria-invalid="true"{% endif %}>
+          {% if errors.password %}<span class="field__error">{{ errors.password }}</span>{% endif %}
+        </label>
+
+        <label class="field">
+          <span class="field__label">{{ t('login_password_confirm') }}</span>
+          <input class="input" type="password" name="confirm" required autocomplete="new-password"
+                 minlength="8" {% if errors.confirm %}aria-invalid="true"{% endif %}>
+          {% if errors.confirm %}<span class="field__error">{{ errors.confirm }}</span>{% endif %}
+        </label>
+
+        <button class="btn btn--primary btn--block" type="submit">{{ t('register_btn') }}</button>
+      </form>
+
+      <p class="auth__alt">{{ t('register_have') }}
+        <a href="{{ url_for('account_login') }}">{{ t('login_btn') }}</a>
+      </p>
+    </div>
+
+    <aside class="auth__aside">
+      <div class="media">
+        <img src="{{ url_for('static', filename='img/demo/feature.jpg') }}" alt="" width="1400" height="1050">
+      </div>
+      <p class="kicker">{{ t('account_kicker') }}</p>
+      <p class="lead">{{ t('delivery_note') }}</p>
+    </aside>
+  </div>
+</section>
+{% endblock %}

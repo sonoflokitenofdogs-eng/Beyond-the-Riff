@@ -1,34 +1,183 @@
 <!doctype html>
-<html lang="en" dir="ltr">
+<html lang="{{ lang }}" dir="{{ dir }}" data-theme="dark">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#080808">
-  <title>{% block title %}Beyond the Riff — Wear the Noise{% endblock %}</title>
-  <meta name="description" content="Beyond the Riff — men's rock and metal apparel. Wear the noise.">
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=6">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}?v=3">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}{{ t('brand_full') }} — {{ t('tagline') }}{% endblock %}</title>
+  <meta name="description" content="{{ t('meta_description') }}">
+  <meta name="theme-color" content="#0A0A0B">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=10">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('btr-theme');
+        var system = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', saved || system);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
   {% block head %}{% endblock %}
 </head>
 <body>
-<div class="topline"></div>
-<header class="site-header"><div class="wrap nav">
-  <a class="brand" href="{{ url_for('index') }}"><strong class="blood-word" data-text="BEYOND THE RIFF">BEYOND THE RIFF</strong><span>WEAR THE NOISE</span></a>
-  <button class="menu-btn" id="menuBtn" aria-label="Toggle navigation">☰</button>
-  <nav class="navlinks" id="navlinks">
-    <a href="{{ url_for('index') }}#collection" data-i18n="shop">Shop</a><a href="{{ url_for('about') }}" data-i18n="attitude">Our attitude</a><a href="{{ url_for('contact') }}" data-i18n="contact">Contact</a>
-  </nav>
-  <div class="site-tools"><button type="button" class="tool-btn" id="languageToggle">عربي</button><button type="button" class="tool-btn" id="themeToggle" aria-label="Toggle light mode">☀</button><a class="cart-btn" href="{{ url_for('cart') }}"><span data-i18n="bag">BAG</span> <span class="cart-count">{{ cart_count }}</span></a></div>
-</div></header>
+<a class="skip-link" href="#main">{{ t('skip') }}</a>
+
+<header class="hdr">
+  <div class="wrap hdr__in">
+    <a class="brand" href="{{ url_for('index') }}" aria-label="{{ t('brand_full') }}">
+      {% set logo_class = 'brand__mark' %}{% set logo_alt = t('brand_full') %}
+      {% include "_logo.html" %}
+      <span class="brand__text">{{ t('brand_full') }}<small>{{ t('tagline') }}</small></span>
+    </a>
+
+    <nav class="hdr__nav" aria-label="{{ t('nav_label') }}">
+      <a href="{{ url_for('index') }}#collection">{{ t('shop') }}</a>
+      <a href="{{ url_for('about') }}">{{ t('attitude') }}</a>
+      <a href="{{ url_for('contact') }}">{{ t('contact') }}</a>
+    </nav>
+
+    <span class="hdr__spacer"></span>
+
+    <div class="account-mini">
+      {% if customer %}
+        <a href="{{ url_for('account_orders') }}">{{ t('my_orders') }}</a>
+        <form method="post" action="{{ url_for('account_logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit">{{ t('signout') }}</button>
+        </form>
+      {% else %}
+        <a href="{{ url_for('account_login') }}">{{ t('signin') }}</a>
+        <a href="{{ url_for('account_register') }}">{{ t('register') }}</a>
+      {% endif %}
+    </div>
+
+    <div class="hdr__tools">
+      <button type="button" class="icon-btn hdr__desk-only" data-theme-toggle aria-label="{{ t('toggle_theme') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.6M12 19.4V22M2 12h2.6M19.4 12H22M4.9 4.9l1.9 1.9M17.2 17.2l1.9 1.9M19.1 4.9l-1.9 1.9M6.8 17.2l-1.9 1.9"/></svg>
+      </button>
+      <a class="icon-btn hdr__desk-only" href="{{ lang_url('ar' if lang == 'en' else 'en') }}" aria-label="{{ t('switch_language') }}">{{ 'ع' if lang == 'en' else 'EN' }}</a>
+
+      <a class="bag-link" href="{{ url_for('cart') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" style="width:17px;height:17px"><path d="M6 8h12l-1 12H7L6 8Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>
+        <span class="bag-link__label">{{ t('bag') }}</span>
+        <b>{{ cart_count }}</b>
+      </a>
+
+      <button type="button" class="icon-btn sheet-btn" id="sheetBtn" aria-expanded="false" aria-controls="sheet" aria-label="{{ t('menu') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="sheet" id="sheet" aria-hidden="true">
+  <div class="sheet__top">
+    <a class="brand" href="{{ url_for('index') }}">
+      {% set logo_class = 'brand__mark' %}{% set logo_alt = t('brand_full') %}
+      {% include "_logo.html" %}
+    </a>
+    <button type="button" class="icon-btn" id="sheetClose" aria-label="{{ t('close') }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+    </button>
+  </div>
+  <div class="sheet__body">
+    <nav class="sheet__nav" aria-label="{{ t('nav_label') }}">
+      <a href="{{ url_for('index') }}#collection">{{ t('shop') }} <span>01</span></a>
+      <a href="{{ url_for('about') }}">{{ t('attitude') }} <span>02</span></a>
+      <a href="{{ url_for('contact') }}">{{ t('contact') }} <span>03</span></a>
+    </nav>
+
+    <div class="sheet__group">
+      <span class="kicker">{{ t('account') }}</span>
+      <div class="sheet__account">
+        {% if customer %}
+          <a class="btn btn--secondary btn--block" href="{{ url_for('account_orders') }}">{{ t('my_orders') }}</a>
+          <form method="post" action="{{ url_for('account_logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn--ghost btn--block" type="submit">{{ t('signout') }}</button>
+          </form>
+        {% else %}
+          <a class="btn btn--primary btn--block" href="{{ url_for('account_login') }}">{{ t('signin') }}</a>
+          <a class="btn btn--secondary btn--block" href="{{ url_for('account_register') }}">{{ t('register') }}</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="sheet__group">
+      <span class="kicker">{{ t('preferences') }}</span>
+      <div class="sheet__foot">
+        <button type="button" class="btn btn--secondary" data-theme-toggle>
+          <span class="i" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.6M12 19.4V22M2 12h2.6M19.4 12H22M4.9 4.9l1.9 1.9M17.2 17.2l1.9 1.9M19.1 4.9l-1.9 1.9M6.8 17.2l-1.9 1.9"/></svg>
+          </span>
+          <span data-theme-label>{{ t('theme_dark') }}</span>
+        </button>
+        <a class="btn btn--secondary" href="{{ lang_url('ar' if lang == 'en' else 'en') }}">{{ 'العربية' if lang == 'en' else 'English' }}</a>
+      </div>
+    </div>
+
+    <div class="sheet__group">
+      <span class="kicker">{{ t('help') }}</span>
+      <p class="muted" style="font-size:13px">{{ t('delivery_note') }}</p>
+    </div>
+  </div>
+</div>
+
 {% with messages = get_flashed_messages(with_categories=true) %}
-  {% if messages %}<div class="wrap flashes">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+  {% if messages %}
+    <div class="wrap"><div class="flash-stack">
+      {% for category, message in messages %}
+        <div class="flash flash--{{ 'error' if category == 'error' else 'ok' }}" role="status">{{ message }}</div>
+      {% endfor %}
+    </div></div>
+  {% endif %}
 {% endwith %}
-<main>{% block content %}{% endblock %}</main>
-<footer><div class="wrap footer-inner">
-  <div><div class="footer-brand">BEYOND THE RIFF</div><p>© {{ now_year }} Beyond the Riff. Wear the noise.</p></div>
-  <div class="footer-links"><a href="{{ url_for('index') }}" data-i18n="shop">Shop</a><a href="{{ url_for('about') }}" data-i18n="about">About</a><a href="{{ url_for('contact') }}" data-i18n="contact">Contact</a><a href="{{ url_for('admin_login') }}">Admin</a></div>
-</div></footer>
-<script src="{{ url_for('static', filename='js/site.js') }}?v=4"></script>
+
+<main id="main">{% block content %}{% endblock %}</main>
+
+<footer class="ftr">
+  <div class="wrap">
+    <div class="ftr__top">
+      <div class="ftr__brand">
+        {% set logo_class = 'ftr__mark' %}{% set logo_alt = t('brand_full') %}
+        {% include "_logo.html" %}
+        <div class="ftr__name">{{ t('brand_full') }}</div>
+        <p class="muted" style="font-size:13px;max-width:32ch">{{ t('footer_blurb') }}</p>
+      </div>
+      <div class="ftr__cols">
+        <div class="ftr__col">
+          <span class="kicker">{{ t('shop') }}</span>
+          <a href="{{ url_for('index') }}#collection">{{ t('filter_all') }}</a>
+          <a href="{{ url_for('about') }}">{{ t('attitude') }}</a>
+          <a href="{{ url_for('account_orders') if customer else url_for('account_login') }}">{{ t('my_orders') }}</a>
+        </div>
+        <div class="ftr__col">
+          <span class="kicker">{{ t('help') }}</span>
+          <a href="{{ url_for('contact') }}">{{ t('contact') }}</a>
+          <span>{{ t('delivery_short') }}</span>
+          <span>{{ t('returns_short') }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="ftr__bottom">
+      <span>© {{ now_year }} {{ t('brand_full') }}</span>
+      <span>{{ t('cod') }}</span>
+      <span style="display:inline-flex;gap:16px;align-items:center">
+        <button type="button" class="ftr__theme" data-theme-toggle>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" style="width:13px;height:13px" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.6M12 19.4V22M2 12h2.6M19.4 12H22"/></svg>
+          <span data-theme-label>{{ t('theme_dark') }}</span>
+        </button>
+        <a href="{{ lang_url('ar' if lang == 'en' else 'en') }}">{{ 'العربية' if lang == 'en' else 'English' }}</a>
+      </span>
+    </div>
+  </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/site.js') }}?v=10" defer></script>
 {% block scripts %}{% endblock %}
-</body></html>
+</body>
+</html>

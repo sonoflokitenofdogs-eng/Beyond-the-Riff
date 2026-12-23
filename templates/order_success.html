@@ -1,3 +1,48 @@
 {% extends "base.html" %}
-{% block title %}Order received — Beyond the Riff{% endblock %}
-{% block content %}<section class="page-section"><div class="wrap narrow success-panel"><div class="success-icon">✓</div><div class="section-kicker">Order received</div><h1 class="page-title">You're in.</h1><p>Your order <strong>#{{ order.id }}</strong> has been received. We'll contact you on <strong>{{ order.phone }}</strong> to confirm delivery.</p><p class="detail-price">Total: EGP {{ "%.2f"|format(order.total) }}</p><a class="btn" href="{{ url_for('index') }}">BACK TO THE STORE</a></div></section>{% endblock %}
+{% block title %}{{ t('ok_kicker') }} — {{ t('brand_full') }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap wrap--narrow">
+    <div class="success">
+      <div class="success__mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7 10 17l-5-5"/></svg>
+      </div>
+
+      <span class="kicker">{{ t('ok_kicker') }}</span>
+      <h1>{{ t('ok_title') }}</h1>
+      <p class="success__num">#{{ "%04d"|format(order.id) }}</p>
+      <p class="lead">{{ t('ok_body', phone=order.phone) }}</p>
+
+      <ul class="next-steps">
+        <li>{{ t('ok_step_1') }}</li>
+        <li>{{ t('ok_step_2') }}</li>
+        <li>{{ t('ok_step_3') }}</li>
+      </ul>
+
+      <div class="panel">
+        <span class="panel__title">{{ t('co_summary') }}</span>
+        <div class="co__items">
+          {% for item in order.items %}
+            <div class="co__item">
+              <div class="co__item-name">
+                <b>{{ item.product_name }}</b>
+                <span>{{ t('cart_size') }} {{ item.size }} · ×{{ item.quantity }}</span>
+              </div>
+              <span class="mono">{{ (item.unit_price * item.quantity)|money }}</span>
+            </div>
+          {% endfor %}
+        </div>
+        <div class="sum-line sum-line--total"><span>{{ t('ok_total') }}</span><strong>{{ order.total|money }}</strong></div>
+        <p class="note-line">{{ t('cart_note') }}</p>
+      </div>
+
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="{{ url_for('index') }}">{{ t('ok_btn') }}</a>
+        {% if customer %}
+          <a class="btn btn--secondary" href="{{ url_for('account_orders') }}">{{ t('ok_orders') }}</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,15 +1,98 @@
 {% extends "base.html" %}
-{% block title %}Your Bag — Beyond the Riff{% endblock %}
-{% block content %}<section class="page-section"><div class="wrap narrow">
-  <div class="section-kicker">Your selection</div><h1 class="page-title">Shopping Bag</h1>
-  {% if items %}
-  <div class="cart-table">{% for item in items %}
-    <div class="cart-row"><div class="cart-product"><div class="mini-art">✠</div><div><strong>{{ item.name }}</strong><small>Size: {{ item.size }} · EGP {{ "%.2f"|format(item.price) }}</small></div></div>
-      <form method="post" action="{{ url_for('update_cart') }}" class="qty-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="key" value="{{ item.key }}"><input type="number" name="quantity" min="1" max="10" value="{{ item.quantity }}"><button class="small-btn">UPDATE</button><button class="remove-btn" name="action" value="remove">REMOVE</button></form>
-      <strong>EGP {{ "%.2f"|format(item.line_total) }}</strong>
-    </div>{% endfor %}
+{% block title %}{{ t('cart_title') }} — {{ t('brand_full') }}{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap">
+    <div class="shead">
+      <span class="kicker">{{ t('cart_kicker') }}</span>
+      <div class="shead__row">
+        <h1>{{ t('cart_title') }}</h1>
+        {% if items %}
+          <span class="mono">{{ cart_count }} {{ t('items') }}</span>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if items %}
+      <div class="cart">
+        <div class="cart__list">
+          {% for item in items %}
+            <div class="cart-row">
+              <div class="cart-row__media media {% if not item.image_url %}media--empty{% endif %}">
+                {% if item.image_url %}
+                  <img src="{{ item.image_url }}" alt="{{ item.name }}" width="1000" height="1250">
+                {% else %}
+                  <span class="media__fallback"><strong>{{ item.name[:2] }}</strong></span>
+                {% endif %}
+              </div>
+
+              <div class="cart-row__main">
+                <span class="cart-row__meta">{{ t('cart_size') }} {{ item.size }}</span>
+                <h3 class="cart-row__name">{{ item.name }}</h3>
+                <span class="cart-row__meta">{{ item.price|money }}</span>
+
+                <div class="cart-row__controls">
+                  <form method="post" action="{{ url_for('update_cart') }}" data-autosubmit>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="key" value="{{ item.key }}">
+                    <div class="stepper">
+                      <button type="button" data-step="down" aria-label="-">
+                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg>
+                      </button>
+                      <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="10" aria-label="{{ t('cart_qty') }}">
+                      <button type="button" data-step="up" aria-label="+">
+                        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                      </button>
+                    </div>
+                  </form>
+
+                  <span class="cart-row__line">{{ item.line_total|money }}</span>
+
+                  <form method="post" action="{{ url_for('update_cart') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="key" value="{{ item.key }}">
+                    <button class="remove-link" name="action" value="remove" type="submit">{{ t('cart_remove') }}</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+
+        <aside class="panel">
+          <span class="panel__title">{{ t('co_summary') }}</span>
+
+          <div class="sum-line"><span>{{ t('cart_subtotal') }}</span><strong>{{ subtotal|money }}</strong></div>
+          <div class="sum-line"><span>{{ t('cart_delivery') }}</span><span class="muted">{{ t('cart_delivery_val') }}</span></div>
+          <div class="sum-line sum-line--total"><span>{{ t('cart_total') }}</span><strong>{{ subtotal|money }}</strong></div>
+
+          <a class="btn btn--primary btn--block" href="{{ url_for('checkout') }}">{{ t('cart_continue') }}</a>
+          <a class="btn btn--ghost btn--block" href="{{ url_for('index') }}#collection">{{ t('cart_keep') }}</a>
+
+          <p class="note-line">{{ t('cart_note') }}</p>
+
+          <div class="trust">
+            <div class="trust__item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7h13v8H3zM16 10h3l2 3v2h-5z"/><circle cx="7" cy="17" r="1.6"/><circle cx="18" cy="17" r="1.6"/></svg>
+              <span>{{ t('trust_1') }}</span>
+            </div>
+            <div class="trust__item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 12a8 8 0 1 1 2.3 5.6"/><path d="M4 18v-5h5"/></svg>
+              <span>{{ t('trust_2') }}</span>
+            </div>
+            <div class="trust__item">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 7 10 17l-5-5"/></svg>
+              <span>{{ t('trust_3') }}</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    {% else %}
+      <div class="empty">
+        <h2>{{ t('cart_empty') }}</h2>
+        <a class="btn btn--primary" href="{{ url_for('index') }}#collection">{{ t('cart_empty_btn') }}</a>
+      </div>
+    {% endif %}
   </div>
-  <div class="cart-summary"><span>Subtotal</span><strong>EGP {{ "%.2f"|format(subtotal) }}</strong></div><p class="muted small">Delivery fees, if any, are confirmed when your order is contacted.</p>
-  <a class="btn" href="{{ url_for('checkout') }}">CONTINUE TO CHECKOUT</a>
-  {% else %}<p class="empty-state">Your bag is waiting for something loud.</p><a class="btn" href="{{ url_for('index') }}#collection">EXPLORE THE COLLECTION</a>{% endif %}
-</div></section>{% endblock %}
+</section>
+{% endblock %}

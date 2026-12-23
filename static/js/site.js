@@ -1,112 +1,136 @@
-/* Beyond the Riff: navigation, filters, language and theme */
-const menuButton = document.getElementById('menuBtn');
-if (menuButton) menuButton.addEventListener('click', () => document.getElementById('navlinks')?.classList.toggle('open'));
-document.querySelectorAll('.navlinks a').forEach(link => link.addEventListener('click', () => document.getElementById('navlinks')?.classList.remove('open')));
+/* Beyond the Riff — theme, menu, filters, steppers, small form behaviour */
+(function () {
+  'use strict';
 
-const filterBox = document.getElementById('filters');
-if (filterBox) filterBox.addEventListener('click', event => {
-  const button = event.target.closest('.filter');
-  if (!button) return;
-  document.querySelectorAll('.filter').forEach(item => item.classList.toggle('active', item === button));
-  const filter = button.dataset.filter;
-  document.querySelectorAll('.product').forEach(product => {
-    product.hidden = filter !== 'all' && !product.dataset.category.split(' ').includes(filter);
-  });
-});
+  var root = document.documentElement;
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const translations = {
-  shop:"تسوق", attitude:"روحنا", contact:"تواصل معنا", about:"من نحن", bag:"الحقيبة",
-  heroEyebrow:"للي عمرهم ما اختاروا الصمت",
-  heroText:"مش معمول علشان تندمج مع الكل. معمول للجريئين وعشاق الصوت العالي واللي عايشين خارج المألوف. اكتشف أساسيات الروك والميتال.",
-  explore:"اكتشف المجموعة", collectionTitle:"ملابس الروك والميتال",
-  allPieces:"كل المنتجات", graphicTees:"تيشيرتات بطبعات", darkClassics:"تصميمات داكنة",
-  viewPiece:"عرض المنتج ↗", addToBag:"أضف إلى الحقيبة +"
-};
-const languageButton = document.getElementById('languageToggle');
-const themeButton = document.getElementById('themeToggle');
-function readPreference(key, fallback) {
-  try { return localStorage.getItem(key) || fallback; } catch (_) { return fallback; }
-}
-function savePreference(key, value) {
-  try { localStorage.setItem(key, value); } catch (_) {}
-}
-function applyLanguage(language) {
-  const isArabic = language === 'ar';
-  document.documentElement.lang = isArabic ? 'ar' : 'en';
-  document.documentElement.dir = isArabic ? 'rtl' : 'ltr';
-  document.querySelectorAll('[data-i18n]').forEach(node => {
-    const key = node.dataset.i18n;
-    if (!node.dataset.originalText) node.dataset.originalText = node.textContent;
-    node.textContent = isArabic ? (translations[key] || node.dataset.originalText) : node.dataset.originalText;
-  });
-  if (languageButton) languageButton.textContent = isArabic ? 'English' : 'عربي';
-  savePreference('btr-language', language);
-}
-function applyTheme(theme) {
-  const selected = theme === 'light' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = selected;
-  if (themeButton) {
-    themeButton.textContent = selected === 'light' ? '☾' : '☀';
-    themeButton.setAttribute('aria-label', selected === 'light' ? 'Switch to dark mode' : 'Switch to light mode');
-    themeButton.setAttribute('title', selected === 'light' ? 'Dark mode' : 'Light mode');
+  /* ---------- theme ---------- */
+  function themeLabel() {
+    return root.getAttribute('data-theme') === 'light'
+      ? (root.lang === 'ar' ? 'الوضع الليلي' : 'Dark mode')
+      : (root.lang === 'ar' ? 'الوضع النهاري' : 'Light mode');
   }
-  savePreference('btr-theme', selected);
-}
-languageButton?.addEventListener('click', () => applyLanguage(readPreference('btr-language', 'en') === 'ar' ? 'en' : 'ar'));
-themeButton?.addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'));
-applyLanguage(readPreference('btr-language', 'en'));
-applyTheme(readPreference('btr-theme', 'dark'));
-
-
-// Scroll reveal: progressively reveals content without blocking non-JS users.
-if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-  document.documentElement.classList.add('js-motion');
-  const revealTargets = document.querySelectorAll(
-    'main section:not(.hero), .section-head, .manifesto-box, .product, .detail-art, .detail-copy, .contact-card, .order-summary'
-  );
-  const revealObserver = new IntersectionObserver((entries, observer) => {
-    entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
-      entry.target.classList.add('is-visible');
-      observer.unobserve(entry.target);
+  function paintThemeLabels() {
+    document.querySelectorAll('[data-theme-label]').forEach(function (node) {
+      node.textContent = themeLabel();
     });
-  }, { threshold: 0.12, rootMargin: '0px 0px -35px 0px' });
-  revealTargets.forEach((element, index) => {
-    element.classList.add('motion-reveal');
-    if (element.classList.contains('product')) {
-      element.style.transitionDelay = (index % 4) * 75 + 'ms';
-    }
-    revealObserver.observe(element);
+  }
+  function setTheme(value) {
+    root.setAttribute('data-theme', value);
+    try { localStorage.setItem('btr-theme', value); } catch (e) {}
+    paintThemeLabels();
+  }
+  document.querySelectorAll('[data-theme-toggle]').forEach(function (button) {
+    button.addEventListener('click', function () {
+      setTheme(root.getAttribute('data-theme') === 'light' ? 'dark' : 'light');
+    });
   });
-}
+  paintThemeLabels();
 
+  /* ---------- menu sheet ---------- */
+  var sheet = document.getElementById('sheet');
+  var openBtn = document.getElementById('sheetBtn');
+  var closeBtn = document.getElementById('sheetClose');
 
-// Active glass-tab state follows the current page and section.
-(() => {
-  const nav = document.getElementById('navlinks');
-  if (!nav) return;
-  const links = [...nav.querySelectorAll('a')];
-  const markActive = () => {
-    const path = location.pathname;
-    const hash = location.hash;
-    let active = links.find(a => hash && a.getAttribute('href').endsWith(hash));
-    if (!active) active = links.find(a => {
-      const href = a.getAttribute('href') || '';
-      return href.split('#')[0] === path && href.split('#')[0] !== '';
+  function openSheet() {
+    if (!sheet) return;
+    sheet.classList.add('is-open');
+    sheet.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('is-locked');
+    if (openBtn) openBtn.setAttribute('aria-expanded', 'true');
+    var first = sheet.querySelector('a, button');
+    if (first) first.focus({ preventScroll: true });
+  }
+  function closeSheet() {
+    if (!sheet) return;
+    sheet.classList.remove('is-open');
+    sheet.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('is-locked');
+    if (openBtn) { openBtn.setAttribute('aria-expanded', 'false'); openBtn.focus({ preventScroll: true }); }
+  }
+  if (openBtn) openBtn.addEventListener('click', openSheet);
+  if (closeBtn) closeBtn.addEventListener('click', closeSheet);
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && sheet && sheet.classList.contains('is-open')) closeSheet();
+  });
+
+  /* ---------- collection filter ---------- */
+  var filters = document.getElementById('filters');
+  if (filters) {
+    filters.addEventListener('click', function (event) {
+      var button = event.target.closest('.filter');
+      if (!button) return;
+      filters.querySelectorAll('.filter').forEach(function (item) {
+        item.classList.toggle('is-active', item === button);
+        item.setAttribute('aria-pressed', item === button ? 'true' : 'false');
+      });
+      var value = button.dataset.filter;
+      document.querySelectorAll('[data-category]').forEach(function (card) {
+        card.hidden = value !== 'all' && card.dataset.category.indexOf(value) === -1;
+      });
     });
-    links.forEach(a => {
-      if (a === active) a.setAttribute('aria-current','page');
-      else a.removeAttribute('aria-current');
+  }
+
+  /* ---------- quantity steppers ---------- */
+  document.querySelectorAll('.stepper').forEach(function (stepper) {
+    var input = stepper.querySelector('input');
+    if (!input) return;
+    stepper.querySelectorAll('button').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var step = button.dataset.step === 'down' ? -1 : 1;
+        var min = parseInt(input.min || '1', 10);
+        var max = parseInt(input.max || '10', 10);
+        var next = Math.min(max, Math.max(min, (parseInt(input.value, 10) || min) + step));
+        input.value = next;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      });
     });
-  };
-  markActive();
-  window.addEventListener('hashchange', markActive);
+  });
+
+  /* ---------- form feedback ---------- */
+  document.querySelectorAll('form[data-busy]').forEach(function (form) {
+    form.addEventListener('submit', function () {
+      var button = form.querySelector('button[type="submit"], button:not([type])');
+      if (button && !form.checkValidity()) return;
+      if (button) { button.classList.add('is-loading'); button.setAttribute('aria-busy', 'true'); }
+    });
+  });
+
+  /* password meter */
+  document.querySelectorAll('[data-password]').forEach(function (input) {
+    var meter = document.querySelector('[data-password-meter]');
+    if (!meter) return;
+    input.addEventListener('input', function () {
+      var value = input.value;
+      var score = 0;
+      if (value.length >= 8) score++;
+      if (/[A-Za-z]/.test(value) && /\d/.test(value)) score++;
+      if (value.length >= 12) score++;
+      meter.dataset.score = String(score);
+    });
+  });
+
+  /* ---------- reveal on scroll (progressive) ---------- */
+  if (!reduceMotion && 'IntersectionObserver' in window) {
+    var targets = document.querySelectorAll('[data-reveal]');
+    if (targets.length) {
+      root.classList.add('js-motion');
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-in');
+          observer.unobserve(entry.target);
+        });
+      }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+      targets.forEach(function (node) { node.classList.add('reveal'); observer.observe(node); });
+    }
+  }
 })();
 
-// Small press feedback for touch devices; no dependency on external libraries.
-document.querySelectorAll('.btn,.tool-btn,.filter,.cart-btn').forEach(control => {
-  control.addEventListener('pointerdown', () => control.classList.add('is-pressed'));
-  ['pointerup','pointercancel','pointerleave'].forEach(type =>
-    control.addEventListener(type, () => control.classList.remove('is-pressed'))
-  );
+/* auto-submit cart rows when the quantity changes */
+document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
+  var input = form.querySelector('input[type="number"]');
+  if (!input) return;
+  input.addEventListener('change', function () { form.requestSubmit ? form.requestSubmit() : form.submit(); });
 });

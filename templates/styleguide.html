@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Style guide — Beyond the Riff{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="wrap sg">
+
+    <div class="sg__block">
+      <span class="kicker">Controls</span>
+      <h1 style="font-size:clamp(26px,6vw,40px)">Buttons</h1>
+      <div class="sg__row">
+        <button class="btn btn--primary">Primary</button>
+        <button class="btn btn--secondary">Secondary</button>
+        <button class="btn btn--accent">Accent</button>
+        <button class="btn btn--ghost">Ghost</button>
+      </div>
+      <div class="sg__row">
+        <button class="btn btn--primary btn--sm">Small</button>
+        <button class="btn btn--primary">Default</button>
+        <button class="btn btn--primary btn--lg">Large</button>
+      </div>
+      <div class="sg__row">
+        <button class="btn btn--primary" disabled>Disabled</button>
+        <button class="btn btn--secondary" disabled>Disabled</button>
+        <button class="btn btn--primary is-loading">Loading</button>
+        <button class="btn btn--secondary is-loading">Loading</button>
+      </div>
+      <div class="sg__row">
+        <button class="btn btn--primary"><span>With icon</span><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></button>
+        <button class="btn btn--secondary"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 5v14M5 12h14"/></svg></span><span>With icon</span></button>
+        <button class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.6M12 19.4V22M2 12h2.6M19.4 12H22"/></svg></button>
+      </div>
+      <button class="btn btn--primary btn--block btn--split"><span>Add to bag</span><span class="btn__price">EGP 680</span></button>
+    </div>
+
+    <div class="sg__block">
+      <span class="kicker">Fields</span>
+      <div class="form-grid">
+        <label class="field"><span class="field__label">Default</span><input class="input" placeholder="Placeholder"></label>
+        <label class="field"><span class="field__label">Error</span><input class="input" aria-invalid="true" value="not-an-email"><span class="field__error">Enter a valid email address.</span></label>
+      </div>
+      <label class="field"><span class="field__label">With hint</span><input class="input" placeholder="01xxxxxxxxx"><span class="field__hint">We call this number before dispatch.</span></label>
+      <label class="field"><span class="field__label">Select</span><select class="select"><option>Graphic tees</option><option>Dark classics</option></select></label>
+      <div class="sg__row">
+        <div class="segmented">
+          <input type="radio" name="sg-size" id="sg1" checked><label for="sg1">S</label>
+          <input type="radio" name="sg-size" id="sg2"><label for="sg2">M</label>
+          <input type="radio" name="sg-size" id="sg3"><label for="sg3">L</label>
+          <input type="radio" name="sg-size" id="sg4"><label for="sg4">XL</label>
+          <input type="radio" name="sg-size" id="sg5" disabled><label for="sg5">XXL</label>
+        </div>
+        <div class="stepper">
+          <button type="button" data-step="down">−</button><input type="number" value="1" min="1" max="10"><button type="button" data-step="up">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sg__block">
+      <span class="kicker">Labels & states</span>
+      <div class="sg__row">
+        <span class="pill">Incl. tax</span>
+        <span class="pill pill--accent">Low stock</span>
+        <span class="pill pill--ink">New</span>
+      </div>
+      <div class="sg__row">
+        <span class="status status--new">new</span>
+        <span class="status status--confirmed">confirmed</span>
+        <span class="status status--processing">processing</span>
+        <span class="status status--shipped">shipped</span>
+        <span class="status status--completed">completed</span>
+        <span class="status status--cancelled">cancelled</span>
+      </div>
+      <div class="flash flash--error" role="status">Something went wrong.</div>
+      <div class="flash" role="status">Added to your bag.</div>
+    </div>
+
+    <div class="sg__block">
+      <span class="kicker">Type</span>
+      <h1 style="font-size:clamp(30px,8vw,56px)">Display heading</h1>
+      <h2>Section heading</h2>
+      <h3>Item heading</h3>
+      <p class="lead">Lead paragraph, the one that carries the argument under a headline.</p>
+      <p>Body copy sits at fifteen pixels with a comfortable line height, so a description of a shirt can be read on a phone without pinching.</p>
+      <span class="mono">Mono label · EGP 680 · Drop 001</span>
+    </div>
+
+    <div class="sg__block">
+      <span class="kicker">Colour</span>
+      <div class="sg__swatches">
+        <div class="sg__swatch"><span class="sg__chip" style="background:var(--bg);border:1px solid var(--rule)"></span>Background</div>
+        <div class="sg__swatch"><span class="sg__chip" style="background:var(--panel)"></span>Panel</div>
+        <div class="sg__swatch"><span class="sg__chip" style="background:var(--ink)"></span>Ink</div>
+        <div class="sg__swatch"><span class="sg__chip" style="background:var(--accent)"></span>Accent</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+{% endblock %}

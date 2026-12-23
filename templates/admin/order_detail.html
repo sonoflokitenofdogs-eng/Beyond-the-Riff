@@ -1,7 +1,47 @@
 {% extends "admin/base_admin.html" %}
+{% block title %}Order #{{ order.id }} — Beyond the Riff{% endblock %}
 {% block admin_content %}
-<div class="admin-heading"><h2>Order #{{ order.id }}</h2><a class="text-link" href="{{ url_for('admin_orders') }}">← ALL ORDERS</a></div>
-<div class="order-detail-grid"><div class="contact-card"><div class="section-kicker">Customer details</div><h3>{{ order.customer_name }}</h3><p>{{ order.phone }}</p><p>{{ order.address }}</p>{% if order.notes %}<p><strong>Notes:</strong> {{ order.notes }}</p>{% endif %}<p class="muted">Placed {{ order.created_at.strftime('%Y-%m-%d %H:%M') }} UTC</p></div>
-<div class="contact-card"><div class="section-kicker">Update status</div><form method="post" class="status-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><select name="status">{% for status in ['new','confirmed','processing','shipped','completed','cancelled'] %}<option value="{{ status }}" {% if order.status == status %}selected{% endif %}>{{ status|capitalize }}</option>{% endfor %}</select><button class="btn btn-small">UPDATE</button></form><h3 class="detail-price">EGP {{ "%.2f"|format(order.total) }}</h3></div></div>
-<h3 class="subheading">Items</h3><div class="admin-table">{% for item in order.items %}<div class="admin-table-row"><span>{{ item.product_name }}</span><span>Size {{ item.size }}</span><span>Qty {{ item.quantity }}</span><span>EGP {{ "%.2f"|format(item.unit_price) }}</span></div>{% endfor %}</div>
+<div class="between">
+  <h2 style="font-size:20px">Order #{{ "%04d"|format(order.id) }}</h2>
+  <a class="link-arrow" href="{{ url_for('admin_orders') }}">All orders</a>
+</div>
+
+<div class="cart" style="margin-top:6px">
+  <div class="panel">
+    <span class="panel__title">Customer</span>
+    <div class="sum-line"><span>Name</span><strong>{{ order.customer_name }}</strong></div>
+    <div class="sum-line"><span>Phone</span><strong dir="ltr">{{ order.phone }}</strong></div>
+    <div class="sum-line"><span>Address</span></div>
+    <p class="muted" style="font-size:13px">{{ order.address }}</p>
+    {% if order.notes %}<p class="note-line">{{ order.notes }}</p>{% endif %}
+    <p class="mono">Placed {{ order.created_at.strftime('%Y-%m-%d %H:%M') }} UTC</p>
+  </div>
+
+  <aside class="panel">
+    <span class="panel__title">Status</span>
+    <form method="post" class="pdp__form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <select class="select" name="status">
+        {% for status in ['new','confirmed','processing','shipped','completed','cancelled'] %}
+          <option value="{{ status }}" {% if order.status == status %}selected{% endif %}>{{ status|capitalize }}</option>
+        {% endfor %}
+      </select>
+      <button class="btn btn--primary btn--block" type="submit">Update status</button>
+    </form>
+    <div class="sum-line sum-line--total"><span>Total</span><strong>{{ order.total|money }}</strong></div>
+    <p class="mono">Cash on delivery</p>
+  </aside>
+</div>
+
+<div class="table" style="--cols: 1.6fr 90px 70px 100px">
+  <div class="table__head"><span>Item</span><span>Size</span><span>Qty</span><span>Price</span></div>
+  {% for item in order.items %}
+    <div class="table__row">
+      <span>{{ item.product_name }}</span>
+      <span>{{ item.size }}</span>
+      <span>{{ item.quantity }}</span>
+      <span>{{ item.unit_price|money }}</span>
+    </div>
+  {% endfor %}
+</div>
 {% endblock %}

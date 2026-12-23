@@ -1,72 +1,149 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="btr-hero" id="home">
-  <div class="btr-hero-image" aria-hidden="true"></div>
-  <div class="btr-hero-grain" aria-hidden="true"></div>
-  <div class="wrap btr-hero-layout">
-    <div class="btr-hero-copy">
-      <div class="btr-overline"><i></i> INDEPENDENT ROCK &amp; METAL CULTURE</div>
-      <p class="btr-edition">EST. FOR THE UNRULY — DROP 001</p>
-      <h1>WEAR<br><em>THE</em><br><span>NOISE.</span></h1>
-      <p class="btr-hero-description">Not another basic tee. A uniform for the loud, the restless, and everyone who was never built to blend in.</p>
-      <div class="btr-hero-actions">
-        <a class="btr-primary" href="#collection">EXPLORE THE DROP <span>↗</span></a>
-        <a class="btr-secondary" href="{{ url_for('about') }}">THE ATTITUDE <span>＋</span></a>
-      </div>
-      <div class="btr-hero-foot"><span>01 / 03</span><span class="btr-foot-line"></span><span>TURN IT UP</span></div>
-    </div>
-    <div class="btr-hero-stamp" aria-hidden="true"><span>NO<br>APOLOGIES</span><b>✳</b><small>BEYOND THE RIFF / 2026</small></div>
+<section class="hero">
+  <div class="hero__media media">
+    <img src="{{ url_for('static', filename='img/demo/hero.jpg') }}" alt="" width="1400" height="1750" fetchpriority="high">
   </div>
-  <a class="btr-scroll" href="#collection"><span></span> SCROLL TO DISCOVER</a>
+
+  <div class="hero__copy">
+    <span class="kicker">{{ t('hero_kicker') }}</span>
+    <h1 class="hero-title">{{ t('hero_l1') }}<br>{{ t('hero_l2') }} <em>{{ t('hero_l3') }}</em></h1>
+    <p class="lead">{{ t('hero_lead') }}</p>
+    <div class="hero__actions">
+      <a class="btn btn--primary" href="#collection">
+        {{ t('cta_shop') }}
+        <span class="i i--flip" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+        </span>
+      </a>
+      <a class="btn btn--secondary" href="{{ url_for('about') }}">{{ t('cta_attitude') }}</a>
+    </div>
+    <div class="hero__meta">
+      <span>{{ t('hero_meta_1') }}</span>
+      <span>{{ t('hero_meta_2') }}</span>
+      <span>{{ t('hero_meta_3') }}</span>
+    </div>
+  </div>
 </section>
 
-<div class="btr-marquee" aria-label="Beyond the Riff"><div class="btr-marquee-track">
-  {% for i in range(4) %}<span>LOUDER THAN WORDS</span><b>✳</b><span>BUILT FOR THE OUTSIDERS</span><b class="outline-star">✳</b><span>BEYOND THE RIFF</span><b>✳</b>{% endfor %}
-</div></div>
+<div class="marquee" aria-hidden="true">
+  <div class="marquee__track">
+    {% for _ in range(2) %}
+      <span>{{ t('marquee_1') }}</span><b>✳</b>
+      <span>{{ t('marquee_2') }}</span><b>✳</b>
+      <span>{{ t('marquee_3') }}</span><b>✳</b>
+      <span>{{ t('hero_meta_2') }}</span><b>✳</b>
+    {% endfor %}
+  </div>
+</div>
 
-<section class="btr-collection" id="collection">
+<section class="section" id="collection">
   <div class="wrap">
-    <div class="btr-section-top">
-      <div><p class="btr-overline"><i></i> THE FIRST RELEASE</p><h2>THE <span>COLLECTION.</span></h2></div>
-      <p class="btr-section-note">Dark essentials. Heavy graphics.<br>Zero interest in fitting in.</p>
+    <div class="shead">
+      <span class="kicker">{{ t('collection_kicker') }}</span>
+      <div class="shead__row">
+        <h2>{{ t('collection_title') }}</h2>
+        <p class="shead__note">{{ t('collection_note') }}</p>
+      </div>
     </div>
-    <div class="btr-collection-bar"><span>MEN'S ROCK &amp; METAL</span><span>SELECT YOUR UNIFORM <b>↓</b></span></div>
-    <div class="btr-filters" id="filters">
-      <button class="filter active" data-filter="all" data-i18n="allPieces">ALL PIECES <sup>✳</sup></button>
-      <button class="filter" data-filter="graphic" data-i18n="graphicTees">GRAPHIC TEES</button>
-      <button class="filter" data-filter="dark" data-i18n="darkClassics">DARK CLASSICS</button>
+
+    <div class="filters" id="filters" role="group" aria-label="{{ t('collection_title') }}">
+      <button type="button" class="filter is-active" data-filter="all" aria-pressed="true">{{ t('filter_all') }}</button>
+      <button type="button" class="filter" data-filter="graphic" aria-pressed="false">{{ t('filter_graphic') }}</button>
+      <button type="button" class="filter" data-filter="dark" aria-pressed="false">{{ t('filter_dark') }}</button>
     </div>
-    <div class="products btr-products" id="products">
-    {% for product in products %}
-      <article class="product btr-product" data-category="{{ product.category }}">
-        <a class="product-art btr-product-art" href="{{ url_for('product_detail', slug=product.slug) }}">
-          {% if product.image_url %}<img src="{{ product.image_url }}" alt="{{ product.name }}" loading="lazy">{% else %}<div class="shirt-print"><span class="sigil">✠</span><strong>{{ product.name|upper }}</strong><small>BEYOND THE RIFF</small></div>{% endif %}
-          <span class="btr-product-index">BTR / {{ "%02d"|format(loop.index) }}</span>
-          {% if product.stock <= 0 %}<span class="tag">SOLD OUT</span>{% elif loop.index == 1 %}<span class="tag">THE FIRST PICK</span>{% endif %}
-          <span class="btr-product-arrow">↗</span>
-        </a>
-        <div class="product-info btr-product-info">
-          <div class="product-type">{{ product.category|replace('_',' ') }} / ORIGINAL SERIES</div>
-          <h3><a href="{{ url_for('product_detail', slug=product.slug) }}">{{ product.name }}</a></h3>
-          <div class="product-bottom"><span class="price">EGP {{ "%.2f"|format(product.price) }}</span><a class="text-link" href="{{ url_for('product_detail', slug=product.slug) }}" data-i18n="viewPiece">VIEW PIECE ↗</a></div>
+
+    <div class="grid">
+      {% for product in products %}
+        <article class="pcard" data-category="{{ product.category }}">
+          <a class="pcard__media media {% if not product.image_url %}media--empty{% endif %}"
+             href="{{ url_for('product_detail', slug=product.slug) }}">
+            {% if product.image_url %}
+              <img src="{{ product.image_url }}" alt="{{ product.name }}" loading="lazy" width="1000" height="1250">
+            {% else %}
+              <span class="media__fallback">
+                <strong>{{ product.name }}</strong>
+                <span>{{ '%02d'|format(loop.index) }} / {{ products|length }}</span>
+              </span>
+            {% endif %}
+            <span class="pcard__no">{{ '%02d'|format(loop.index) }}</span>
+            {% if product.stock <= 0 %}
+              <span class="pcard__flag">{{ t('sold_out') }}</span>
+            {% elif product.stock <= 3 %}
+              <span class="pcard__flag pcard__flag--accent">{{ t('stock_low') }}</span>
+            {% endif %}
+          </a>
+          <div class="pcard__body">
+            <span class="pcard__cat">{{ product.category }} / {{ t('hero_meta_1') }}</span>
+            <h3 class="pcard__name">
+              <a href="{{ url_for('product_detail', slug=product.slug) }}">{{ product.name }}</a>
+            </h3>
+            <div class="pcard__foot">
+              <span class="pcard__price">{{ product.price|money }}</span>
+              {% set size_list = product.sizes.split(',') if product.sizes else [] %}
+              <span class="pcard__sizes">{% if size_list|length > 1 %}{{ size_list[0].strip() }}–{{ size_list[-1].strip() }}{% elif size_list %}{{ size_list[0].strip() }}{% endif %}</span>
+            </div>
+          </div>
+        </article>
+      {% else %}
+        <div class="empty">
+          <h2>{{ t('orders_empty') }}</h2>
         </div>
-      </article>
-    {% else %}<div class="btr-empty"><span>✳</span><h3>THE NEXT DROP IS LOADING.</h3><p>The collection is being prepared. Check back soon.</p></div>{% endfor %}
+      {% endfor %}
     </div>
   </div>
 </section>
 
-<section class="btr-manifesto">
-  <div class="wrap btr-manifesto-layout">
-    <div class="btr-manifesto-art"><span class="btr-cross">✳</span><span class="btr-art-word">LOUD<br>BY<br>NATURE.</span><small>NOISE IS A LANGUAGE.</small></div>
-    <div class="btr-manifesto-copy">
-      <p class="btr-overline"><i></i> MORE THAN MERCH</p>
-      <h2>YOU WERE<br>NEVER MADE<br>TO <span>BLEND IN.</span></h2>
-      <p>Some people turn the volume down. We were never those people. Beyond the Riff is for the ones who find their identity in the sound, the attitude, and the freedom to be unapologetically themselves.</p>
-      <a class="btr-text-link" href="{{ url_for('about') }}">READ OUR MANIFESTO <span>↗</span></a>
+<section class="section section--tight">
+  <div class="wrap feature">
+    <div class="feature__media media">
+      <img src="{{ url_for('static', filename='img/demo/feature.jpg') }}" alt="" width="1400" height="1050" loading="lazy">
+    </div>
+    <div class="feature__copy">
+      <span class="kicker">{{ t('feature_kicker') }}</span>
+      <h2>{{ t('feature_title') }}</h2>
+      <p class="lead">{{ t('feature_lead') }}</p>
+      <a class="link-arrow" href="{{ url_for('about') }}">
+        {{ t('feature_link') }}
+        <span class="i i--flip" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+        </span>
+      </a>
     </div>
   </div>
 </section>
 
-<section class="btr-last-call"><div class="wrap"><span>YOUR STYLE. YOUR RULES.</span><h2>MAKE SOME<br><em>NOISE.</em></h2><a class="btr-primary" href="#collection">FIND YOUR PIECE <span>↗</span></a></div></section>
+<section class="section section--tight">
+  <div class="wrap">
+    <ul class="specs">
+      <li class="specs__item">
+        <span class="mono">01</span>
+        <strong>{{ t('spec_1_title') }}</strong>
+        <p>{{ t('spec_1_body') }}</p>
+      </li>
+      <li class="specs__item">
+        <span class="mono">02</span>
+        <strong>{{ t('spec_2_title') }}</strong>
+        <p>{{ t('spec_2_body') }}</p>
+      </li>
+      <li class="specs__item">
+        <span class="mono">03</span>
+        <strong>{{ t('spec_3_title') }}</strong>
+        <p>{{ t('spec_3_body') }}</p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <div class="cta-band">
+      <span class="kicker">{{ t('cta_kicker') }}</span>
+      <h2>{{ t('cta_title') }}</h2>
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="#collection">{{ t('cta_btn') }}</a>
+      </div>
+    </div>
+  </div>
+</section>
 {% endblock %}

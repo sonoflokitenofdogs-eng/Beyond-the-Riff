@@ -1,6 +1,19 @@
 {% extends "admin/base_admin.html" %}
+{% block title %}Orders — Beyond the Riff{% endblock %}
 {% block admin_content %}
-<div class="admin-heading"><h2>Orders</h2></div>
-<div class="admin-table"><div class="admin-table-head"><span>ORDER</span><span>CUSTOMER</span><span>PHONE</span><span>TOTAL</span><span>STATUS</span></div>
-{% for order in orders %}<a class="admin-table-row order-admin-row" href="{{ url_for('admin_order_detail', order_id=order.id) }}"><span>#{{ order.id }}</span><span>{{ order.customer_name }}</span><span>{{ order.phone }}</span><span>EGP {{ "%.2f"|format(order.total) }}</span><span class="status {{ order.status }}">{{ order.status }}</span></a>{% else %}<p class="muted">No orders received yet.</p>{% endfor %}</div>
+<div class="between"><h2 style="font-size:20px">Orders</h2><span class="mono">{{ orders|length }} total</span></div>
+<div class="table" style="--cols: 80px 1.3fr 1fr 100px 110px">
+  <div class="table__head"><span>Order</span><span>Customer</span><span>Phone</span><span>Total</span><span>Status</span></div>
+  {% for order in orders %}
+    <a class="table__row" href="{{ url_for('admin_order_detail', order_id=order.id) }}">
+      <b>#{{ "%04d"|format(order.id) }}</b>
+      <span>{{ order.customer_name }}</span>
+      <span dir="ltr">{{ order.phone }}</span>
+      <span>{{ order.total|money }}</span>
+      <span class="status status--{{ order.status }}">{{ order.status }}</span>
+    </a>
+  {% else %}
+    <p class="muted" style="padding:14px">No orders received yet.</p>
+  {% endfor %}
+</div>
 {% endblock %}

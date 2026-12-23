@@ -1,13 +1,23 @@
 {% extends "admin/base_admin.html" %}
-{% block title %}Account & Security — Beyond the Riff{% endblock %}
+{% block title %}Account — Beyond the Riff{% endblock %}
 {% block admin_content %}
-<div class="admin-heading"><h2>Change admin password</h2></div>
-<p class="muted">Use a unique password with at least 12 characters. Your current session will be refreshed after the change.</p>
-<form method="post" class="checkout-form admin-account-form">
+<div class="between"><h2 style="font-size:20px">Change admin password</h2></div>
+<p class="muted" style="font-size:13px;max-width:52ch">Use a unique password with at least 12 characters. Your session refreshes after the change.</p>
+
+<form method="post" class="admin-form">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <label>CURRENT PASSWORD<input type="password" name="current_password" required autocomplete="current-password"></label>
-  <label>NEW PASSWORD<input type="password" name="new_password" required minlength="12" autocomplete="new-password"></label>
-  <label>CONFIRM NEW PASSWORD<input type="password" name="confirm_password" required minlength="12" autocomplete="new-password"></label>
-  <button class="btn" type="submit">UPDATE PASSWORD</button>
+  <label class="field">
+    <span class="field__label">Current password</span>
+    <input class="input" type="password" name="current_password" required autocomplete="current-password">
+  </label>
+  <label class="field">
+    <span class="field__label">New password</span>
+    <input class="input" type="password" name="new_password" required minlength="12" autocomplete="new-password">
+  </label>
+  <label class="field">
+    <span class="field__label">Confirm new password</span>
+    <input class="input" type="password" name="confirm_password" required minlength="12" autocomplete="new-password">
+  </label>
+  <button class="btn btn--primary" type="submit">Update password</button>
 </form>
 {% endblock %}
