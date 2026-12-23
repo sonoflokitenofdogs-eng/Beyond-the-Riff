@@ -43,7 +43,13 @@
     <span class="hdr__spacer"></span>
 
     <div class="account-mini">
-      {% if customer %}
+      {% if admin_user %}
+        <a class="account-mini__admin" href="{{ url_for('admin_dashboard') }}">{{ t('admin_link') }}</a>
+        <form method="post" action="{{ url_for('admin_logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit">{{ t('signout') }}</button>
+        </form>
+      {% elif customer %}
         <a href="{{ url_for('account_orders') }}">{{ t('my_orders') }}</a>
         <form method="post" action="{{ url_for('account_logout') }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -94,7 +100,13 @@
     <div class="sheet__group">
       <span class="kicker">{{ t('account') }}</span>
       <div class="sheet__account">
-        {% if customer %}
+        {% if admin_user %}
+          <a class="btn btn--primary btn--block" href="{{ url_for('admin_dashboard') }}">{{ t('admin_link') }}</a>
+          <form method="post" action="{{ url_for('admin_logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn--secondary btn--block" type="submit">{{ t('signout') }}</button>
+          </form>
+        {% elif customer %}
           <a class="btn btn--secondary btn--block" href="{{ url_for('account_orders') }}">{{ t('my_orders') }}</a>
           <form method="post" action="{{ url_for('account_logout') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

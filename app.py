@@ -76,7 +76,16 @@ def normalise_product_image(raw):
 KNOWN_COLOURS = [
     ("Black", "#161618"), ("Bone", "#E7E0D2"), ("Rust", "#7A2C20"),
     ("White", "#F4F1EA"), ("Cream", "#EDE6D8"), ("Grey", "#6E655A"),
-    ("Navy", "#1B2436"), ("Olive", "#4A4E36"),
+    ("Navy", "#1B2436"), ("Olive", "#4A4E36"), ("Charcoal", "#2B2C2E"),
+    ("Ash", "#B9B4AA"), ("Stone", "#CFC6B4"), ("Sand", "#D8C7A8"),
+    ("Khaki", "#8A7B5C"), ("Brown", "#5A4032"), ("Chocolate", "#3E2C22"),
+    ("Burgundy", "#5C1F24"), ("Wine", "#6E2230"), ("Maroon", "#4E1A1E"),
+    ("Red", "#B23127"), ("Orange", "#C4632A"), ("Mustard", "#C39B3A"),
+    ("Yellow", "#E0C24A"), ("Lime", "#B7C93A"), ("Forest", "#2E4436"),
+    ("Green", "#3C6B4A"), ("Teal", "#2C5A5A"), ("Sky", "#7FA8C4"),
+    ("Blue", "#2F4C7A"), ("Indigo", "#2B2F55"), ("Purple", "#4A3560"),
+    ("Plum", "#5A2E4A"), ("Pink", "#D79BA6"), ("Blush", "#E3C2BE"),
+    ("Mint", "#A8C7B4"), ("Ivory", "#F2EDE0"), ("Ecru", "#E4D9C3"),
 ]
 
 WORN_EDGE_BLUR = 1.8
@@ -606,6 +615,7 @@ def create_app():
         cart = session.get("cart", {})
         lang = session.get("lang", "en")
         customer = current_user if isinstance(current_user, Customer) else None
+        admin_user = current_user if isinstance(current_user, User) else None
 
         def lang_url(code):
             return request.path + "?lang=" + code
@@ -614,6 +624,7 @@ def create_app():
             "cart_count": sum(int(item.get("quantity", 0)) for item in cart.values()),
             "now_year": datetime.utcnow().year,
             "customer": customer,
+            "admin_user": admin_user,
             "lang": lang,
             "dir": "rtl" if lang == "ar" else "ltr",
             "t": t,
@@ -947,7 +958,7 @@ def create_app():
             db.session.execute(text("SELECT 1"))
             from catalogue import PRODUCTS as EXPECTED
             return {"status": "ok", "database": "connected",
-                    "build": "2026-12-23.db-session-key.25",
+                    "build": "2026-12-23.admin-link-picker.26",
                     "catalogue_expected": len(EXPECTED),
                     "products_in_db": Product.query.count(),
                     "colourways_in_db": ProductColour.query.count(),

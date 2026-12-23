@@ -109,6 +109,7 @@ STRINGS = {
     "crumb_home": ("Catalogue", "الكتالوج"),
     "pdp_sizes": ("Select size", "اختار المقاس"),
     "pdp_size_guide": ("Size guide", "دليل المقاسات"),
+    "admin_link": ("Admin", "الإدارة"),
     "pdp_qty": ("Quantity", "الكمية"),
     "add_to_bag": ("Add to bag", "أضف للحقيبة"),
     "pdp_tax": ("Incl. tax · cash on delivery", "شامل الضريبة · الدفع عند الاستلام"),
