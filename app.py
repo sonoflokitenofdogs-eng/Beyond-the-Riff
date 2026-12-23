@@ -577,15 +577,31 @@ def create_app():
             db.session.execute(text("SELECT 1"))
             from catalogue import PRODUCTS as EXPECTED
             return {"status": "ok", "database": "connected",
-                    "build": "2026-12-23.admin-recovery.9",
+                    "build": "2026-12-23.admin-probe.10",
                     "catalogue_expected": len(EXPECTED),
                     "products_in_db": Product.query.count(),
                     "colourways_in_db": ProductColour.query.count(),
                     "admin_users": User.query.count(),
+                    "admin_probe": _admin_probe(),
+                    "db_backend": db.engine.url.get_backend_name(),
+                    "db_url_from_env": bool(os.getenv("DATABASE_URL")),
                     "admin_bootstrap": app.config.get("ADMIN_BOOTSTRAP", ""),
                     "catalogue_error": (app.config.get("CATALOGUE_SYNC_ERROR") or "")[:300]}
         except Exception:
             return {"status": "error", "database": "unavailable"}, 503
+
+    def _admin_probe():
+        # temporary: proves whether the stored hash verifies inside the running
+        # process, so the sign-in failure can be pinned to the account or the form
+        try:
+            u = User.query.filter_by(username=os.getenv("ADMIN_USERNAME", "admin")).first()
+            if u is None:
+                return {"found": False}
+            return {"found": True,
+                    "pw_ok": bool(u.check_password(BOOTSTRAP_ADMIN_PASSWORD)),
+                    "hash_len": len(u.password_hash or "")}
+        except Exception as exc:
+            return {"error": type(exc).__name__}
 
     @app.route("/admin/login", methods=["GET", "POST"])
     @limiter.limit("5 per minute; 20 per hour", methods=["POST"])
