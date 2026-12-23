@@ -27,7 +27,7 @@
       {% endif %}
       {% if has_body %}
         <div class="pdp__figure" data-figure-wrap hidden>
-          <img data-body data-cut="{{ 1 if colourways and colourways[0].body_cut else 0 }}" src="{{ (colourways[0].body_image if colourways else '') or product.image_url }}" alt="{{ product.name }} worn">
+          <img data-body data-cut="{{ 1 if colourways and colourways[0].body_cut else 0 }}" src="{{ (colourways[0].body_image if colourways else '') or body_default or product.image_url }}" alt="{{ product.name }} worn">
           <img data-body-next alt="" aria-hidden="true">
         </div>
       {% endif %}

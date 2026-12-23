@@ -421,3 +421,27 @@ document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
     });
   });
 })();
+
+/* a product with no colourways still switches between photo and on-body */
+(function () {
+  if (document.querySelector('.swatch')) return;   /* the full handler above owns it */
+  const buttons = Array.from(document.querySelectorAll('.viewswitch__btn'));
+  if (!buttons.length) return;
+  const viewer = document.querySelector('[data-viewer]');
+  const photo = viewer && viewer.querySelector('[data-photo]');
+  const figWrap = document.querySelector('[data-figure-wrap]');
+  buttons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const figure = btn.dataset.view === 'figure';
+      buttons.forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      if (figWrap) figWrap.hidden = !figure;
+      if (photo) photo.style.opacity = figure ? '0' : '1';
+      const fallback = viewer && viewer.querySelector('.media__fallback');
+      if (fallback) fallback.style.opacity = figure ? '0' : '1';
+    });
+  });
+})();

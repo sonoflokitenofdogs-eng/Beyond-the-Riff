@@ -706,8 +706,17 @@ def create_app():
                     # on-the-body view at all. Only a real cut-out is.
             colour.body_image = body or ""
             colour.body_cut = cut
-        has_body = any(getattr(colour, "body_image", "") for colour in product.colours)
+        body_default = next((c.body_image for c in product.colours if c.body_image), "")
+        if not body_default and product.image_url:
+            # a product with no colourways still gets its on-body view when a matte exists
+            base = os.path.basename(product.image_url or "").rsplit(".", 1)[0]
+            candidate = f"static/img/body-cut/body-{base}.webp"
+            full = os.path.join(app.root_path, candidate)
+            if os.path.exists(full):
+                body_default = f"/{candidate}?v={int(os.path.getmtime(full))}"
+        has_body = bool(body_default) or any(getattr(colour, "body_image", "") for colour in product.colours)
         return render_template("product.html", product=product, position=position, has_body=has_body,
+                               body_default=body_default,
                                catalogue_size=len(catalogue), others=others,
                                colourways=product.colours,
                                art_dark=f"/{art_dark}" if has_art else "",
@@ -961,7 +970,7 @@ def create_app():
             db.session.execute(text("SELECT 1"))
             from catalogue import PRODUCTS as EXPECTED
             return {"status": "ok", "database": "connected",
-                    "build": "2026-12-24.mattes.28",
+                    "build": "2026-12-24.tote-body.29",
                     "catalogue_expected": len(EXPECTED),
                     "products_in_db": Product.query.count(),
                     "colourways_in_db": ProductColour.query.count(),
