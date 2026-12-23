@@ -694,8 +694,11 @@ def create_app():
                 if base:
                     # a matted cut-out (alpha, no backdrop) wins over the studio frame
                     candidate = f"static/img/body-cut/body-{base}.webp"
-                    if os.path.exists(os.path.join(app.root_path, candidate)):
-                        body = f"/{candidate}"
+                    full = os.path.join(app.root_path, candidate)
+                    if os.path.exists(full):
+                        # the URL carries the file's own stamp: a cached miss on an
+                        # old name can never outlive the file it was a miss for
+                        body = f"/{candidate}?v={int(os.path.getmtime(full))}"
                         cut = True
                     # the older static/img/body/*.jpg files are composites: a flat
                     # photograph pasted onto a model. They read as a ghosted flat
@@ -958,7 +961,7 @@ def create_app():
             db.session.execute(text("SELECT 1"))
             from catalogue import PRODUCTS as EXPECTED
             return {"status": "ok", "database": "connected",
-                    "build": "2026-12-23.size-wording.27",
+                    "build": "2026-12-24.mattes.28",
                     "catalogue_expected": len(EXPECTED),
                     "products_in_db": Product.query.count(),
                     "colourways_in_db": ProductColour.query.count(),
