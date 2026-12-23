@@ -2,7 +2,7 @@ import hashlib
 import os
 import re
 import secrets
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from functools import wraps
 
@@ -560,6 +560,19 @@ def create_app():
     )
     db.init_app(app)
     login_manager.init_app(app)
+    # Sessions must survive a restart and a browser sent to the background.
+    # Without a remembered cookie Flask-Login writes a session cookie with no
+    # expiry, which a phone drops as soon as the tab is discarded - that is the
+    # logout he kept hitting. The key is stable (see stable_secret_key), so the
+    # cookie stays valid across restarts and redeploys.
+    app.config.update(
+        PERMANENT_SESSION_LIFETIME=timedelta(days=30),
+        REMEMBER_COOKIE_DURATION=timedelta(days=30),
+        REMEMBER_COOKIE_HTTPONLY=True,
+        REMEMBER_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_HTTPONLY=True,
+    )
     login_manager.login_view = "admin_login"
     login_manager.login_message = "Please sign in to access the admin area."
     csrf.init_app(app)
@@ -827,7 +840,7 @@ def create_app():
                     session["cart"] = cart
                 if language:
                     session["lang"] = language
-                login_user(customer, fresh=True)
+                login_user(customer, remember=True, fresh=True)
                 flash(t("msg_signed_in"), "success")
                 target = request.args.get("next") or request.form.get("next")
                 if target and target.startswith("/") and not target.startswith("//"):
@@ -875,7 +888,7 @@ def create_app():
                     session["cart"] = cart
                 if language:
                     session["lang"] = language
-                login_user(customer, fresh=True)
+                login_user(customer, remember=True, fresh=True)
                 flash(t("msg_registered"), "success")
                 return redirect(url_for("account_orders"))
         return render_template("account/register.html", errors=errors, form=form)
@@ -920,7 +933,7 @@ def create_app():
             db.session.execute(text("SELECT 1"))
             from catalogue import PRODUCTS as EXPECTED
             return {"status": "ok", "database": "connected",
-                    "build": "2026-12-23.colour-picker.21",
+                    "build": "2026-12-23.remember-me.22",
                     "catalogue_expected": len(EXPECTED),
                     "products_in_db": Product.query.count(),
                     "colourways_in_db": ProductColour.query.count(),
@@ -941,7 +954,7 @@ def create_app():
             user = User.query.filter_by(username=request.form.get("username", "").strip()).first()
             if user and user.check_password(request.form.get("password", "")):
                 session.clear()
-                login_user(user, remember=False, fresh=True)
+                login_user(user, remember=True, fresh=True)
                 return redirect(url_for("admin_dashboard"))
             flash("Incorrect username or password.", "error")
         return render_template("admin/login.html")
@@ -972,7 +985,7 @@ def create_app():
                 current_user.set_password(new_password)
                 db.session.commit()
                 session.clear()
-                login_user(current_user, remember=False, fresh=True)
+                login_user(current_user, remember=True, fresh=True)
                 flash("Your admin password has been updated.", "success")
                 return redirect(url_for("admin_account"))
         return render_template("admin/account.html")
