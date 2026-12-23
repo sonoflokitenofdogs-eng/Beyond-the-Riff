@@ -93,3 +93,50 @@ html[dir="rtl"] body{font-family:Tahoma,Arial,sans-serif}html[dir="rtl"] .navlin
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .js-motion .motion-reveal { opacity: 1; transform: none; }
 }
+
+
+/* === Beyond the Riff / immersive glass interface === */
+:root{--glass:rgba(18,18,20,.72);--glass-line:rgba(255,255,255,.13);--glass-blur:22px}
+.site-header{background:var(--glass);backdrop-filter:blur(var(--glass-blur)) saturate(155%);-webkit-backdrop-filter:blur(var(--glass-blur)) saturate(155%);border-bottom:1px solid var(--glass-line);box-shadow:0 12px 38px #0003}
+.site-header:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;background:linear-gradient(90deg,transparent,#ffffff35,var(--red2),#ffffff35,transparent);opacity:.65;pointer-events:none}
+.nav{position:relative}
+.navlinks{position:relative;gap:8px;padding:7px;border:1px solid #ffffff12;border-radius:999px;background:#ffffff08;backdrop-filter:blur(16px)}
+.navlinks a{position:relative;z-index:1;padding:11px 17px;border-radius:999px;transition:color .25s,background .25s,transform .25s}
+.navlinks a:hover{color:#fff;background:#ffffff0c;transform:translateY(-1px)}
+.navlinks a[aria-current="page"]{color:#fff;background:linear-gradient(135deg,#a20e22aa,#4a0b14aa);box-shadow:inset 0 0 0 1px #e21b324d,0 4px 18px #a20e2233}
+.site-tools{display:flex;align-items:center;gap:9px}
+.tool-btn{width:39px;height:39px;border:1px solid #ffffff20;border-radius:50%;color:#eee;background:#ffffff0c;backdrop-filter:blur(14px);cursor:pointer;transition:.25s}
+.tool-btn:hover{transform:translateY(-2px);border-color:var(--red2);box-shadow:0 5px 20px #b20d2033}
+.cart-btn{border-radius:999px;background:#ffffff0b;backdrop-filter:blur(14px);transition:.25s}
+.cart-btn:hover{border-color:var(--red2);transform:translateY(-2px)}
+/* Blood-written wordmark with a fresh drip cycle every four seconds. */
+.brand strong.blood-word{position:relative;display:inline-block;color:#f1e9e9;text-shadow:0 1px 0 #fff2,0 5px 16px #000;isolation:isolate}
+.brand strong.blood-word:before{content:attr(data-text);position:absolute;inset:0;color:#b4081b;text-shadow:0 0 5px #e0001b99,0 0 18px #8b001a88;clip-path:inset(0 0 0 0);animation:blood-flush 4s infinite}
+.brand strong.blood-word:after{content:"";position:absolute;z-index:-1;left:10%;right:8%;top:76%;height:21px;background:
+ radial-gradient(ellipse 4px 12px at 12% 0,#a90018 96%,transparent 100%),
+ radial-gradient(ellipse 3px 10px at 37% 0,#d10b24 96%,transparent 100%),
+ radial-gradient(ellipse 5px 15px at 64% 0,#970014 96%,transparent 100%),
+ radial-gradient(ellipse 3px 9px at 88% 0,#c4001d 96%,transparent 100%);
+ filter:drop-shadow(0 3px 3px #50000d);transform-origin:top;animation:blood-drip 4s infinite}
+@keyframes blood-flush{0%,8%,100%{opacity:.96;filter:brightness(.9)}12%,25%{opacity:1;filter:brightness(1.5) drop-shadow(0 0 8px #bd001e)}32%,82%{opacity:.98;filter:brightness(1)}}
+@keyframes blood-drip{0%,18%,100%{transform:scaleY(.18);opacity:.2}24%{transform:scaleY(1);opacity:1}32%{transform:scaleY(.9);opacity:1}40%{transform:scaleY(.25);opacity:.4}48%,85%{transform:scaleY(.12);opacity:.15}}
+/* Soft cinematic reveal and tactile controls */
+.btn,.filter,.small-btn,.remove-btn,.admin-nav a,.product,.contact-card,.order-summary,.stat-card{transition:transform .28s cubic-bezier(.2,.75,.25,1),box-shadow .28s,border-color .28s,background .28s}
+.product{border-radius:5px;overflow:hidden;box-shadow:0 10px 30px #0002}
+.product:hover{box-shadow:0 18px 42px #0008,0 0 0 1px #b20d2022}
+.product-art img{transition:transform .7s cubic-bezier(.2,.7,.2,1),filter .5s}
+.product:hover .product-art img{transform:scale(1.055);filter:saturate(1.12)}
+.product-info{position:relative}
+.product-info:before{content:"";position:absolute;top:0;left:18px;right:18px;height:1px;background:linear-gradient(90deg,transparent,#ffffff20,transparent)}
+section{scroll-margin-top:105px}
+:focus-visible{outline:2px solid var(--red2);outline-offset:4px}
+@media(max-width:850px){.navlinks{gap:3px}.navlinks a{padding:10px 11px}.brand strong{font-size:20px}}
+@media(max-width:650px){
+ .nav{height:72px;gap:10px}.site-tools{gap:6px}.tool-btn{width:35px;height:35px}.cart-btn{padding:10px 11px}
+ .navlinks{position:absolute;top:calc(100% + 9px);left:0;right:0;display:none;flex-direction:column;align-items:stretch;gap:5px;padding:10px;border:1px solid var(--glass-line);border-radius:16px;background:rgba(12,12,14,.92);backdrop-filter:blur(24px);box-shadow:0 18px 40px #0009}
+ .navlinks.open{display:flex;animation:menu-glass-in .24s ease both}.navlinks a{border-radius:10px;padding:13px 15px}
+ .menu-btn{display:block;border-radius:50%;width:38px;height:38px;padding:0;background:#ffffff0b;border-color:#ffffff22}
+ .brand strong{font-size:17px}.brand span{font-size:8px;letter-spacing:.28em}
+}
+@keyframes menu-glass-in{from{opacity:0;transform:translateY(-8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.brand strong.blood-word:before,.brand strong.blood-word:after{animation:none!important}.product,.btn,.filter,.tool-btn,.cart-btn{transition:none!important}}
