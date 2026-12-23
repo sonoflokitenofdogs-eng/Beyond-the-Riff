@@ -552,10 +552,11 @@ def create_app():
             db.session.execute(text("SELECT 1"))
             from catalogue import PRODUCTS as EXPECTED
             return {"status": "ok", "database": "connected",
-                    "build": "2026-12-23.catalogue-sync",
+                    "build": "2026-12-23.catalogue-sync.2",
                     "catalogue_expected": len(EXPECTED),
                     "products_in_db": Product.query.count(),
-                    "colourways_in_db": ProductColour.query.count()}
+                    "colourways_in_db": ProductColour.query.count(),
+                    "catalogue_error": (app.config.get("CATALOGUE_SYNC_ERROR") or "")[:300]}
         except Exception:
             return {"status": "error", "database": "unavailable"}, 503
 
@@ -751,8 +752,10 @@ def create_app():
             db.session.commit()
         try:
             sync_catalogue()
-        except Exception:
+            app.config["CATALOGUE_SYNC_ERROR"] = ""
+        except Exception as exc:
             db.session.rollback()
+            app.config["CATALOGUE_SYNC_ERROR"] = f"{type(exc).__name__}: {exc}"
             app.logger.exception("catalogue sync failed; serving what the database has")
     return app
 
