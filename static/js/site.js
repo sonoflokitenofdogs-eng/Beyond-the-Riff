@@ -341,3 +341,83 @@ document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
     });
   });
 })();
+
+/* ------------------------------------- a card previews its other colourways */
+(function () {
+  const cards = Array.from(document.querySelectorAll('[data-shots]'));
+  if (!cards.length) return;
+
+  cards.forEach((card) => {
+    let shots = [];
+    try { shots = JSON.parse(card.dataset.shots || '[]'); } catch (err) { shots = []; }
+    if (shots.length < 2) return;
+    const img = card.querySelector('img');
+    if (!img) return;
+    shots.forEach((src) => { const pre = new Image(); pre.src = src; });
+
+    const original = img.getAttribute('src');
+    let index = 0;
+    let timer = null;
+    let holding = false;
+    let swallowClick = false;
+
+    function show(next) {
+      const src = next < 0 ? original : shots[next];
+      if (!src || img.getAttribute('src') === src) return;
+      img.style.opacity = '0';
+      const pre = new Image();
+      pre.onload = () => { img.src = src; img.style.opacity = '1'; };
+      pre.onerror = () => { img.style.opacity = '1'; };
+      pre.src = src;
+    }
+
+    function start() {
+      if (timer) return;
+      index = 0;
+      timer = window.setInterval(() => {
+        index = (index + 1) % shots.length;
+        show(index);
+      }, 900);
+    }
+
+    function stop() {
+      if (timer) { window.clearInterval(timer); timer = null; }
+      index = 0;
+      if (original && img.getAttribute('src') !== original) show(-1);
+    }
+
+    card.addEventListener('mouseenter', () => { if (!holding) start(); });
+    card.addEventListener('mouseleave', stop);
+
+    card.addEventListener('touchstart', () => {
+      holding = true;
+      window.setTimeout(() => {
+        if (!holding) return;
+        swallowClick = true;   /* a press is a preview, not a tap through */
+        start();
+      }, 220);
+    }, { passive: true });
+
+    const release = () => { holding = false; stop(); };
+    card.addEventListener('touchend', release);
+    card.addEventListener('touchcancel', release);
+    card.addEventListener('contextmenu', (e) => { if (holding) e.preventDefault(); });
+    card.addEventListener('click', (e) => {
+      if (swallowClick) {
+        e.preventDefault();
+        e.stopPropagation();
+        swallowClick = false;
+      }
+    }, true);
+  });
+})();
+
+/* ------------------------------------- SIZE GUIDE opens the chart it points at */
+(function () {
+  document.querySelectorAll('a[href="#size-guide"]').forEach((link) => {
+    link.addEventListener('click', () => {
+      const panel = document.getElementById('size-guide');
+      if (panel && panel.tagName === 'DETAILS') panel.open = true;
+    });
+  });
+})();

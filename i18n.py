@@ -131,6 +131,18 @@ STRINGS = {
         "Heavy cotton canvas, boxed base, handles long enough to carry on the shoulder. Holds a laptop, a towel and a change of clothes without a crease in the print.",
         "قماش كانفس قطن تقيل، قاعدة مبططة، واليد طويلة تتشال على الكتف. شايل لاب توب وفوطة وهدوم تغيير من غير ما الطبعة تتكسر.",
     ),
+    "size_col_size": ("Size", "المقاس"),
+    "size_col_uk": ("UK", "بريطانيا"),
+    "size_col_eg": ("Egypt", "مصر"),
+    "size_col_tee_chest": ("Tee chest", "الصدر تيشرت"),
+    "size_col_tee_length": ("Tee length", "الطول تيشرت"),
+    "size_col_hoodie_chest": ("Hoodie chest", "الصدر هودي"),
+    "size_col_hoodie_length": ("Hoodie length", "الطول هودي"),
+    "size_note": (
+        "One chart for everything we print. Chest is measured all round, length from the high point of the shoulder to the hem.",
+        "جدول واحد لكل اللي بنطبعه. الصدر بيقاس على الدايرة كلها، والطول من أعلى الكتف لحد الخصر.",
+    ),
+    "size_note_units": ("All measurements in centimetres.", "كل المقاسات بالسنتيمتر."),
     "acc_print_body": (
         "Water-based screen print, printed in small runs. It sits inside the fabric, so it cracks only where you wear it, and only after years.",
         "طبعة سلك سكرين بحبر مائي، بدفعات صغيرة. الطبعة جوه القماش، فبتتشقق بس في مكان الحركة، وبعد سنين.",

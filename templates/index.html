@@ -64,6 +64,7 @@
                  data-shape="{{ 'hoodie' if 'hoodie' in product.slug else ('tote' if 'tote' in product.slug else 'tee') }}"
                  style="--field: {{ product.colours[0].hex if product.colours else '#E7E0D2' }}">
           <a class="pcard__media media {% if not product.image_url %}media--empty{% endif %}"
+             data-shots='{{ product|card_shots|tojson }}'
              href="{{ url_for('product_detail', slug=product.slug) }}">
             {% if product.image_url %}
               <img src="{{ product.image_url }}" alt="{{ product.name }}" loading="lazy" width="1000" height="1250">

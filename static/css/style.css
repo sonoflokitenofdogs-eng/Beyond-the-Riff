@@ -1788,3 +1788,19 @@ html[data-theme="dark"] .pcard__no, html[data-theme="dark"] .pdp__index {
   color: var(--accent) !important;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, .35);
 }
+
+/* ---------- card preview: no text selection, no iOS callout ---------- */
+.pcard__media img { transition: opacity .3s ease; }
+.pcard__media { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* ---------- the one size chart ---------- */
+.size-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.size-table { width: 100%; border-collapse: collapse; font-family: var(--f-label); font-size: 10px; }
+.size-table th, .size-table td { padding: 6px 4px; text-align: center; border-bottom: 1px solid var(--rule-2); }
+.size-table th { font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); font-size: 9px; }
+.size-table td:first-child { font-weight: 600; color: var(--ink); }
+.size-note { font-size: 11px; color: var(--muted); margin: 0 0 8px; line-height: 1.5; }
+@media (max-width: 760px) {
+  .size-table { font-size: 11px; min-width: 330px; }
+  .size-table th, .size-table td { padding: 7px 3px; }
+}

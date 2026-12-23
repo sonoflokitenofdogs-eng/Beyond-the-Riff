@@ -425,6 +425,18 @@ class ProductPhoto(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 
+def card_shots(product):
+    """The photographs a card can flip through: one per colourway, in order."""
+    shots = []
+    for colour in getattr(product, "colours", []) or []:
+        url = colour.image_url or product.image_url
+        if url and url not in shots:
+            shots.append(url)
+    if not shots and product.image_url:
+        shots.append(product.image_url)
+    return shots
+
+
 def extra_colour_names(product):
     """Colours on the product that are not in the known palette, for the fallback field."""
     known = {name.lower() for name, _ in KNOWN_COLOURS}
@@ -573,6 +585,8 @@ def create_app():
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_HTTPONLY=True,
     )
+    app.jinja_env.globals["card_shots"] = card_shots
+    app.jinja_env.filters["card_shots"] = card_shots
     login_manager.login_view = "admin_login"
     login_manager.login_message = "Please sign in to access the admin area."
     csrf.init_app(app)
@@ -933,7 +947,7 @@ def create_app():
             db.session.execute(text("SELECT 1"))
             from catalogue import PRODUCTS as EXPECTED
             return {"status": "ok", "database": "connected",
-                    "build": "2026-12-23.cleanup.23",
+                    "build": "2026-12-23.flip-and-chart.24",
                     "catalogue_expected": len(EXPECTED),
                     "products_in_db": Product.query.count(),
                     "colourways_in_db": ProductColour.query.count(),
