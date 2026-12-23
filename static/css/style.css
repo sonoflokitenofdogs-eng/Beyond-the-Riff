@@ -1671,11 +1671,13 @@ html[data-theme="light"] .pcard__media img {
   mask-image: radial-gradient(closest-side, #000 62%, rgba(0,0,0,.96) 78%, rgba(0,0,0,.66) 92%, transparent 100%) !important;
 }
 
-/* cream-backdrop flats already match the paper: only the very border dissolves */
+/* cream-backdrop flats already match the paper, so only the outer edge goes.
+   closest-side inscribes the box: the fade has to start inside the edge, or the
+   image's own cream stops dead at the frame and reads as a printed rectangle. */
 html[data-theme="light"] .pdp__media img, html[data-theme="light"] .pdp__figure img,
 html[data-theme="light"] .pcard__media img {
-  -webkit-mask-image: radial-gradient(ellipse 82% 82% at 50% 50%, #000 80%, rgba(0,0,0,.94) 90%, rgba(0,0,0,.55) 97%, transparent 100%) !important;
-  mask-image: radial-gradient(ellipse 82% 82% at 50% 50%, #000 80%, rgba(0,0,0,.94) 90%, rgba(0,0,0,.55) 97%, transparent 100%) !important;
+  -webkit-mask-image: radial-gradient(closest-side, #000 66%, rgba(0,0,0,.94) 80%, rgba(0,0,0,.62) 91%, rgba(0,0,0,.24) 97%, transparent 100%) !important;
+  mask-image: radial-gradient(closest-side, #000 66%, rgba(0,0,0,.94) 80%, rgba(0,0,0,.62) 91%, rgba(0,0,0,.24) 97%, transparent 100%) !important;
 }
 
 /* a matted cut-out carries its own alpha edge: no CSS mask, no backdrop */
@@ -1686,11 +1688,6 @@ html[data-theme="light"] .pcard__media img {
 }
 html[data-theme="dark"] .pdp__figure img[data-cut="1"] { filter: contrast(1.02) brightness(.98); }
 
-/* the product media must size itself from the photograph, so the view switch
-   below it lands after the image instead of on top of it */
-.pdp__media-col > .pdp__media { aspect-ratio: auto; }
-.pdp__media img[data-photo] { width: 100%; height: auto; object-fit: contain; }
-.pdp__media.media--empty { aspect-ratio: 4 / 5; }
 .pdp__media-col > .viewswitch { margin-top: 2px; justify-self: start; }
 @media (max-width: 760px) { .pdp__media-col > .viewswitch { justify-self: stretch; } }
 /* a sticky header must never cover the first line of a page when it is scrolled to */
