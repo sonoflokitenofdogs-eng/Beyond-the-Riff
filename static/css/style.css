@@ -1757,3 +1757,8 @@ html[data-theme="dark"] .pdp__thumb img, html[data-theme="dark"] .feature__media
 .pdp__figure img[data-cut="1"], .pdp__media img[data-cut="1"] {
   -webkit-mask-image: none !important; mask-image: none !important;
 }
+
+/* a matted cut-out carries its own alpha edge: never mask it again */
+html .pdp__figure img[data-cut="1"], html .pdp__media img[data-cut="1"] {
+  -webkit-mask-image: none !important; mask-image: none !important;
+}
