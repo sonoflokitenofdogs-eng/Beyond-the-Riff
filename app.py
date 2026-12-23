@@ -49,10 +49,19 @@ def database_uri():
     return uri
 
 
+class Setting(db.Model):
+    """Tiny key/value store for one-off boot actions that must run exactly once."""
+    key = db.Column(db.String(80), primary_key=True)
+    value = db.Column(db.String(255), default="")
+
+
 # Fallback owner password, used only when no admin row exists and ADMIN_PASSWORD
 # is not set in the environment. Change it in /admin/account after the first
 # sign-in, or set ADMIN_PASSWORD and it is applied on the next boot.
 BOOTSTRAP_ADMIN_PASSWORD = "Riff-Stern-1947-Basalt"
+
+# Bump this to force a single password reset on the next boot (owner locked out).
+ADMIN_RECOVERY_MARKER = "2026-12-23.r1"
 
 
 class User(UserMixin, db.Model):
@@ -564,7 +573,7 @@ def create_app():
             db.session.execute(text("SELECT 1"))
             from catalogue import PRODUCTS as EXPECTED
             return {"status": "ok", "database": "connected",
-                    "build": "2026-12-23.admin-bootstrap.4",
+                    "build": "2026-12-23.admin-recovery.5",
                     "catalogue_expected": len(EXPECTED),
                     "products_in_db": Product.query.count(),
                     "colourways_in_db": ProductColour.query.count(),
@@ -766,20 +775,27 @@ def create_app():
         admin_action = ""
         try:
             existing = User.query.filter_by(username=admin_username).first()
+            marker = Setting.query.get("admin_recovery")
+            pending = marker is None or marker.value != ADMIN_RECOVERY_MARKER
             if existing is None:
-                if not admin_password:
-                    admin_password = BOOTSTRAP_ADMIN_PASSWORD
-                    admin_action = "created with bootstrap password"
-                else:
-                    admin_action = "created from ADMIN_PASSWORD"
                 admin = User(username=admin_username)
-                admin.set_password(admin_password)
+                admin.set_password(admin_password or BOOTSTRAP_ADMIN_PASSWORD)
                 db.session.add(admin)
-                db.session.commit()
+                admin_action = "created"
+            elif pending and not admin_password:
+                # one-time recovery: the owner could not sign in and the stored
+                # hash was unknown, so it is reset once to the bootstrap password
+                existing.set_password(BOOTSTRAP_ADMIN_PASSWORD)
+                admin_action = "password reset (recovery)"
             elif admin_password and not existing.check_password(admin_password):
                 existing.set_password(admin_password)
-                db.session.commit()
                 admin_action = "password reset from ADMIN_PASSWORD"
+            if pending:
+                if marker is None:
+                    db.session.add(Setting(key="admin_recovery", value=ADMIN_RECOVERY_MARKER))
+                else:
+                    marker.value = ADMIN_RECOVERY_MARKER
+            db.session.commit()
         except Exception as exc:
             db.session.rollback()
             admin_action = f"failed: {type(exc).__name__}: {exc}"
