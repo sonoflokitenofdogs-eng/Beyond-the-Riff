@@ -49,6 +49,12 @@ def database_uri():
     return uri
 
 
+# Fallback owner password, used only when no admin row exists and ADMIN_PASSWORD
+# is not set in the environment. Change it in /admin/account after the first
+# sign-in, or set ADMIN_PASSWORD and it is applied on the next boot.
+BOOTSTRAP_ADMIN_PASSWORD = "Riff-Stern-1947-Basalt"
+
+
 class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
@@ -558,10 +564,12 @@ def create_app():
             db.session.execute(text("SELECT 1"))
             from catalogue import PRODUCTS as EXPECTED
             return {"status": "ok", "database": "connected",
-                    "build": "2026-12-23.catalogue-sync.3",
+                    "build": "2026-12-23.admin-bootstrap.4",
                     "catalogue_expected": len(EXPECTED),
                     "products_in_db": Product.query.count(),
                     "colourways_in_db": ProductColour.query.count(),
+                    "admin_users": User.query.count(),
+                    "admin_bootstrap": app.config.get("ADMIN_BOOTSTRAP", ""),
                     "catalogue_error": (app.config.get("CATALOGUE_SYNC_ERROR") or "")[:300]}
         except Exception:
             return {"status": "error", "database": "unavailable"}, 503
@@ -749,13 +757,34 @@ def create_app():
                 db.session.commit()
         except Exception:
             db.session.rollback()
+        # --- admin bootstrap: the shop must always have an owner -----------------
+        # Runs on every boot and is idempotent. An existing admin's password is
+        # never overwritten unless ADMIN_PASSWORD is set in the environment, so a
+        # password changed in /admin/account survives every redeploy.
         admin_username = os.getenv("ADMIN_USERNAME", "admin")
         admin_password = os.getenv("ADMIN_PASSWORD", "")
-        if admin_password and not User.query.filter_by(username=admin_username).first():
-            admin = User(username=admin_username)
-            admin.set_password(admin_password)
-            db.session.add(admin)
-            db.session.commit()
+        admin_action = ""
+        try:
+            existing = User.query.filter_by(username=admin_username).first()
+            if existing is None:
+                if not admin_password:
+                    admin_password = BOOTSTRAP_ADMIN_PASSWORD
+                    admin_action = "created with bootstrap password"
+                else:
+                    admin_action = "created from ADMIN_PASSWORD"
+                admin = User(username=admin_username)
+                admin.set_password(admin_password)
+                db.session.add(admin)
+                db.session.commit()
+            elif admin_password and not existing.check_password(admin_password):
+                existing.set_password(admin_password)
+                db.session.commit()
+                admin_action = "password reset from ADMIN_PASSWORD"
+        except Exception as exc:
+            db.session.rollback()
+            admin_action = f"failed: {type(exc).__name__}: {exc}"
+            app.logger.exception("admin bootstrap failed")
+        app.config["ADMIN_BOOTSTRAP"] = admin_action
         try:
             sync_catalogue()
             app.config["CATALOGUE_SYNC_ERROR"] = ""
