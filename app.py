@@ -184,18 +184,24 @@ def sync_catalogue():
     wanted = {entry["slug"] for entry in SEED_PRODUCTS}
     for entry in SEED_PRODUCTS:
         product = Product.query.filter_by(slug=entry["slug"]).first()
-        if not product:
-            product = Product(slug=entry["slug"])
+        if product is None:
+            # every NOT NULL column has to be set before the INSERT, so build the
+            # row complete and only then add it
+            product = Product(slug=entry["slug"], name=entry["name"],
+                              description=entry["description"], category=entry["category"],
+                              price=entry["price"], sizes=entry["sizes"], stock=entry["stock"],
+                              image_url=entry["image"], is_active=True)
             db.session.add(product)
             db.session.flush()
-        product.name = entry["name"]
-        product.category = entry["category"]
-        product.price = entry["price"]
-        product.description = entry["description"]
-        product.sizes = entry["sizes"]
-        product.stock = entry["stock"]
-        product.image_url = entry["image"]
-        product.is_active = True
+        else:
+            product.name = entry["name"]
+            product.category = entry["category"]
+            product.price = entry["price"]
+            product.description = entry["description"]
+            product.sizes = entry["sizes"]
+            product.stock = entry["stock"]
+            product.image_url = entry["image"]
+            product.is_active = True
         ProductColour.query.filter_by(product_id=product.id).delete()
         for i, colour in enumerate(entry["colours"]):
             db.session.add(ProductColour(product_id=product.id, name=colour["name"],
@@ -552,7 +558,7 @@ def create_app():
             db.session.execute(text("SELECT 1"))
             from catalogue import PRODUCTS as EXPECTED
             return {"status": "ok", "database": "connected",
-                    "build": "2026-12-23.catalogue-sync.2",
+                    "build": "2026-12-23.catalogue-sync.3",
                     "catalogue_expected": len(EXPECTED),
                     "products_in_db": Product.query.count(),
                     "colourways_in_db": ProductColour.query.count(),
