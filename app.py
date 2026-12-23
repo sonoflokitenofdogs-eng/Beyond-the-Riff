@@ -546,9 +546,16 @@ def create_app():
 
     @app.route("/health")
     def health():
+        # build + catalogue counters so the running commit and the live row
+        # count can be read straight off the deployed site
         try:
             db.session.execute(text("SELECT 1"))
-            return {"status": "ok", "database": "connected"}
+            from catalogue import PRODUCTS as EXPECTED
+            return {"status": "ok", "database": "connected",
+                    "build": "2026-12-23.catalogue-sync",
+                    "catalogue_expected": len(EXPECTED),
+                    "products_in_db": Product.query.count(),
+                    "colourways_in_db": ProductColour.query.count()}
         except Exception:
             return {"status": "error", "database": "unavailable"}, 503
 
