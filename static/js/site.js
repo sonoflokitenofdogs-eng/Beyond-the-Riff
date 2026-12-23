@@ -56,3 +56,26 @@ languageButton?.addEventListener('click', () => applyLanguage(readPreference('bt
 themeButton?.addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'));
 applyLanguage(readPreference('btr-language', 'en'));
 applyTheme(readPreference('btr-theme', 'dark'));
+
+
+// Scroll reveal: progressively reveals content without blocking non-JS users.
+if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  document.documentElement.classList.add('js-motion');
+  const revealTargets = document.querySelectorAll(
+    'main section:not(.hero), .section-head, .manifesto-box, .product, .detail-art, .detail-copy, .contact-card, .order-summary'
+  );
+  const revealObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('is-visible');
+      observer.unobserve(entry.target);
+    });
+  }, { threshold: 0.12, rootMargin: '0px 0px -35px 0px' });
+  revealTargets.forEach((element, index) => {
+    element.classList.add('motion-reveal');
+    if (element.classList.contains('product')) {
+      element.style.transitionDelay = (index % 4) * 75 + 'ms';
+    }
+    revealObserver.observe(element);
+  });
+}
