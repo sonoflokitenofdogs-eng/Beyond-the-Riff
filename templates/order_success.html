@@ -1,0 +1,3 @@
+{% extends "base.html" %}
+{% block title %}Order received — Beyond the Riff{% endblock %}
+{% block content %}<section class="page-section"><div class="wrap narrow success-panel"><div class="success-icon">✓</div><div class="section-kicker">Order received</div><h1 class="page-title">You're in.</h1><p>Your order <strong>#{{ order.id }}</strong> has been received. We'll contact you on <strong>{{ order.phone }}</strong> to confirm delivery.</p><p class="detail-price">Total: EGP {{ "%.2f"|format(order.total) }}</p><a class="btn" href="{{ url_for('index') }}">BACK TO THE STORE</a></div></section>{% endblock %}

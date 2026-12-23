@@ -1,0 +1,6 @@
+{% extends "admin/base_admin.html" %}
+{% block admin_content %}
+<div class="admin-heading"><h2>Orders</h2></div>
+<div class="admin-table"><div class="admin-table-head"><span>ORDER</span><span>CUSTOMER</span><span>PHONE</span><span>TOTAL</span><span>STATUS</span></div>
+{% for order in orders %}<a class="admin-table-row order-admin-row" href="{{ url_for('admin_order_detail', order_id=order.id) }}"><span>#{{ order.id }}</span><span>{{ order.customer_name }}</span><span>{{ order.phone }}</span><span>EGP {{ "%.2f"|format(order.total) }}</span><span class="status {{ order.status }}">{{ order.status }}</span></a>{% else %}<p class="muted">No orders received yet.</p>{% endfor %}</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Checkout — Beyond the Riff{% endblock %}
+{% block content %}<section class="page-section"><div class="wrap narrow">
+  <div class="section-kicker">One last step</div><h1 class="page-title">Checkout</h1>
+  <div class="checkout-layout"><form method="post" class="checkout-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>FULL NAME<input name="customer_name" required maxlength="160" autocomplete="name"></label>
+    <label>PHONE NUMBER<input name="phone" required maxlength="40" autocomplete="tel"></label>
+    <label>DELIVERY ADDRESS<textarea name="address" required rows="3" autocomplete="street-address"></textarea></label>
+    <label>ORDER NOTES <span class="muted">(optional)</span><textarea name="notes" rows="3"></textarea></label>
+    <button class="btn" type="submit">PLACE ORDER — EGP {{ "%.2f"|format(total) }}</button>
+  </form><aside class="order-summary"><h3>ORDER SUMMARY</h3><p>Subtotal <strong>EGP {{ "%.2f"|format(total) }}</strong></p><p class="muted small">Payment method: Cash on delivery / manual confirmation.</p></aside></div>
+</div></section>{% endblock %}

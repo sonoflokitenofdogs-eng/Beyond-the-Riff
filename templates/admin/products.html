@@ -1,0 +1,6 @@
+{% extends "admin/base_admin.html" %}
+{% block admin_content %}
+<div class="admin-heading"><h2>Products</h2><a class="btn btn-small" href="{{ url_for('admin_product_form') }}">+ ADD PRODUCT</a></div>
+<div class="admin-table"><div class="admin-table-head product-admin-head"><span>PRODUCT</span><span>PRICE</span><span>STOCK</span><span>VISIBILITY</span><span>ACTIONS</span></div>
+{% for product in products %}<div class="admin-table-row product-admin-row"><span>{{ product.name }}</span><span>EGP {{ "%.2f"|format(product.price) }}</span><span>{{ product.stock }}</span><span>{{ "Active" if product.is_active else "Hidden" }}</span><span class="actions"><a href="{{ url_for('admin_product_form', product_id=product.id) }}">EDIT</a><form method="post" action="{{ url_for('admin_product_delete', product_id=product.id) }}" onsubmit="return confirm('Delete this product?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button>DELETE</button></form></span></div>{% else %}<p class="muted">No products yet.</p>{% endfor %}</div>
+{% endblock %}

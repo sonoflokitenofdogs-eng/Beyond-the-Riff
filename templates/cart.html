@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Your Bag — Beyond the Riff{% endblock %}
+{% block content %}<section class="page-section"><div class="wrap narrow">
+  <div class="section-kicker">Your selection</div><h1 class="page-title">Shopping Bag</h1>
+  {% if items %}
+  <div class="cart-table">{% for item in items %}
+    <div class="cart-row"><div class="cart-product"><div class="mini-art">✠</div><div><strong>{{ item.name }}</strong><small>Size: {{ item.size }} · EGP {{ "%.2f"|format(item.price) }}</small></div></div>
+      <form method="post" action="{{ url_for('update_cart') }}" class="qty-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="key" value="{{ item.key }}"><input type="number" name="quantity" min="1" max="10" value="{{ item.quantity }}"><button class="small-btn">UPDATE</button><button class="remove-btn" name="action" value="remove">REMOVE</button></form>
+      <strong>EGP {{ "%.2f"|format(item.line_total) }}</strong>
+    </div>{% endfor %}
+  </div>
+  <div class="cart-summary"><span>Subtotal</span><strong>EGP {{ "%.2f"|format(subtotal) }}</strong></div><p class="muted small">Delivery fees, if any, are confirmed when your order is contacted.</p>
+  <a class="btn" href="{{ url_for('checkout') }}">CONTINUE TO CHECKOUT</a>
+  {% else %}<p class="empty-state">Your bag is waiting for something loud.</p><a class="btn" href="{{ url_for('index') }}#collection">EXPLORE THE COLLECTION</a>{% endif %}
+</div></section>{% endblock %}

@@ -1,0 +1,17 @@
+BEYOND THE RIFF — ETHIODEPLOY CHECKLIST
+
+[ ] Push the full project folder to GitHub.
+[ ] Create an EthioDeploy Web Service connected to that repository.
+[ ] Build method: Nixpacks.
+[ ] Build command: pip install -r requirements.txt
+[ ] Start command: gunicorn app:app
+[ ] Attach/create a PostgreSQL database.
+[ ] Set DATABASE_URL to the PostgreSQL connection URL.
+[ ] Set SECRET_KEY to a long random secret.
+[ ] Set ADMIN_USERNAME to your chosen admin login.
+[ ] Set ADMIN_PASSWORD to a strong password.
+[ ] Set COOKIE_SECURE=true when HTTPS is active.
+[ ] Deploy and test /health.
+[ ] Sign in at /admin/login and replace demo products with real products.
+
+Never commit real credentials or a .env file to GitHub.
