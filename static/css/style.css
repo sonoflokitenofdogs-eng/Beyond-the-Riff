@@ -140,3 +140,5 @@ section{scroll-margin-top:105px}
 }
 @keyframes menu-glass-in{from{opacity:0;transform:translateY(-8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.brand strong.blood-word:before,.brand strong.blood-word:after{animation:none!important}.product,.btn,.filter,.tool-btn,.cart-btn{transition:none!important}}
+
+.btn.is-pressed,.tool-btn.is-pressed,.filter.is-pressed,.cart-btn.is-pressed{transform:scale(.96)}
