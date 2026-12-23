@@ -1116,7 +1116,10 @@ html[lang="ar"] .table__actions a, html[lang="ar"] .table__actions button { text
   .co { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 32px; align-items: start; }
   .co__summary { order: 0; position: sticky; top: calc(var(--hdr) + 16px); }
   .pdp { grid-template-columns: 1.05fr 1fr; gap: 34px; align-items: start; }
-  .pdp__media { position: sticky; top: calc(var(--hdr) + 16px); }
+  /* the photograph and its view switch stick together: sticking the photograph
+     alone pushed it down over the switch underneath it */
+  .pdp__media-col { position: sticky; top: calc(var(--hdr) + 16px); align-self: start; }
+  .pdp__media { position: relative; top: auto; }
   .auth { grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; padding-block: 40px 60px; }
   .auth__aside { display: grid; gap: 16px; align-content: center; }
   .auth__aside .media { aspect-ratio: 4 / 5; }
@@ -1682,3 +1685,18 @@ html[data-theme="light"] .pcard__media img {
   mask-image: none !important;
 }
 html[data-theme="dark"] .pdp__figure img[data-cut="1"] { filter: contrast(1.02) brightness(.98); }
+
+/* the product media must size itself from the photograph, so the view switch
+   below it lands after the image instead of on top of it */
+.pdp__media-col > .pdp__media { aspect-ratio: auto; }
+.pdp__media img[data-photo] { width: 100%; height: auto; object-fit: contain; }
+.pdp__media.media--empty { aspect-ratio: 4 / 5; }
+.pdp__media-col > .viewswitch { margin-top: 2px; justify-self: start; }
+@media (max-width: 760px) { .pdp__media-col > .viewswitch { justify-self: stretch; } }
+/* a sticky header must never cover the first line of a page when it is scrolled to */
+.crumbs, .section, .pdp__info { scroll-margin-top: calc(var(--hdr) + 12px); }
+
+/* the media column is a grid, so the switch is placed after the photograph's
+   real rendered height instead of the flex column's estimate */
+.pdp__media-col { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; }
+.pdp__media-col > .pdp__media { align-self: start; }
