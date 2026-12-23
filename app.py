@@ -61,7 +61,7 @@ class Setting(db.Model):
 BOOTSTRAP_ADMIN_PASSWORD = "Riff-Stern-1947-Basalt"
 
 # Bump this to force a single password reset on the next boot (owner locked out).
-ADMIN_RECOVERY_MARKER = "2026-12-23.r3"
+ADMIN_RECOVERY_MARKER = "2026-12-23.r4"
 
 
 class User(UserMixin, db.Model):
@@ -573,7 +573,7 @@ def create_app():
             db.session.execute(text("SELECT 1"))
             from catalogue import PRODUCTS as EXPECTED
             return {"status": "ok", "database": "connected",
-                    "build": "2026-12-23.admin-recovery.7",
+                    "build": "2026-12-23.admin-recovery.8",
                     "catalogue_expected": len(EXPECTED),
                     "products_in_db": Product.query.count(),
                     "colourways_in_db": ProductColour.query.count(),
@@ -787,9 +787,8 @@ def create_app():
                 # hash was unknown, so it is reset once to the bootstrap password
                 existing.set_password(BOOTSTRAP_ADMIN_PASSWORD)
                 admin_action = "password reset (recovery)"
-            elif admin_password and not existing.check_password(admin_password):
-                existing.set_password(admin_password)
-                admin_action = "password reset from ADMIN_PASSWORD"
+            # once an admin exists the environment never rewrites its password:
+            # the owner's own choice (or the recovery reset) is the truth.
             if pending:
                 if marker is None:
                     db.session.add(Setting(key="admin_recovery", value=ADMIN_RECOVERY_MARKER))
