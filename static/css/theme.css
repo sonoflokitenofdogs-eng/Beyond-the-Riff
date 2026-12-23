@@ -58,3 +58,18 @@
 @media(max-width:650px) {
   :root[data-theme="light"] .navlinks {background:#faf8f5;border-bottom-color:#d8d1ca}
 }
+
+/* Glass surfaces and navigation in both color modes */
+:root[data-theme="light"]{--glass:rgba(250,248,245,.78);--glass-line:rgba(40,32,26,.13)}
+:root[data-theme="light"] .site-header{background:var(--glass);backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);box-shadow:0 12px 34px #51433812}
+:root[data-theme="light"] .navlinks{background:#ffffff75;border-color:#33251b1c}
+:root[data-theme="light"] .navlinks a{color:#50463e}
+:root[data-theme="light"] .navlinks a:hover{color:#1b1714;background:#00000008}
+:root[data-theme="light"] .navlinks a[aria-current="page"]{color:#fff;background:linear-gradient(135deg,#a20e22,#650b18)}
+:root[data-theme="light"] .tool-btn{color:#302720;background:#ffffff9c;border-color:#34261c24}
+:root[data-theme="light"] .cart-btn{color:#28231f;background:#ffffff9c;border-color:#34261c24}
+:root[data-theme="light"] .brand strong.blood-word{color:#292321;text-shadow:0 1px #fff,0 4px 12px #0002}
+:root[data-theme="light"] .brand strong.blood-word:before{color:#a8071a}
+@media(max-width:650px){
+ :root[data-theme="light"] .navlinks{background:rgba(250,248,245,.94);backdrop-filter:blur(24px);border-color:#d8d1ca}
+}
