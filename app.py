@@ -1,3 +1,4 @@
+import hashlib
 import os
 import re
 import secrets
@@ -42,6 +43,26 @@ def normalize_phone(value):
     return digits[-10:]
 
 
+def stable_secret_key():
+    """A SECRET_KEY that is identical in every worker and container.
+
+    A random per-process key breaks CSRF tokens and sessions as soon as the host
+    runs more than one worker: the form is signed by one process and verified by
+    another. Read it from the environment when it is set, otherwise derive it
+    deterministically from values the host already provides.
+    """
+    explicit = os.getenv("SECRET_KEY")
+    if explicit:
+        return explicit
+    material = "|".join([
+        os.getenv("ADMIN_PASSWORD", ""),
+        os.getenv("DATABASE_URL", "sqlite"),
+        os.getenv("SHOP_EMAIL", "hello@beyondtheriff.com"),
+        "beyond-the-riff/session-key/v1",
+    ])
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+
 def database_uri():
     uri = os.getenv("DATABASE_URL", "sqlite:///beyond_the_riff.db")
     if uri.startswith("postgres://"):
@@ -55,17 +76,10 @@ class Setting(db.Model):
     value = db.Column(db.String(255), default="")
 
 
-# Fallback owner password, used only when no admin row exists and ADMIN_PASSWORD
-# is not set in the environment. Change it in /admin/account after the first
-# sign-in, or set ADMIN_PASSWORD and it is applied on the next boot.
-BOOTSTRAP_ADMIN_PASSWORD = "Riff-Stern-1947-Basalt"
-
-# Bump this to force a single password reset on the next boot (owner locked out).
-ADMIN_RECOVERY_MARKER = "2026-12-23.r5"
-
-# While true, every boot sets the owner password to BOOTSTRAP_ADMIN_PASSWORD.
-# Set to False once the owner has chosen his own password in /admin/account.
-ENFORCE_BOOTSTRAP_ADMIN = True
+# The owner account is bootstrapped from the ADMIN_PASSWORD environment variable
+# only. No password is stored in this repository: it is public, so a constant
+# here would publish the owner's password to anyone who can read it.
+ADMIN_RECOVERY_MARKER = "2026-12-23.r6"
 
 
 class User(UserMixin, db.Model):
@@ -239,7 +253,7 @@ def sync_catalogue():
 def create_app():
     app = Flask(__name__)
     app.config.update(
-        SECRET_KEY=os.getenv("SECRET_KEY") or secrets.token_hex(32),
+        SECRET_KEY=stable_secret_key(),
         SQLALCHEMY_DATABASE_URI=database_uri(),
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         SQLALCHEMY_ENGINE_OPTIONS={"pool_pre_ping": True},
@@ -577,31 +591,17 @@ def create_app():
             db.session.execute(text("SELECT 1"))
             from catalogue import PRODUCTS as EXPECTED
             return {"status": "ok", "database": "connected",
-                    "build": "2026-12-23.admin-probe.11",
+                    "build": "2026-12-23.session-key.12",
                     "catalogue_expected": len(EXPECTED),
                     "products_in_db": Product.query.count(),
                     "colourways_in_db": ProductColour.query.count(),
                     "admin_users": User.query.count(),
-                    "admin_probe": _admin_probe(),
                     "db_backend": db.engine.url.get_backend_name(),
                     "db_url_from_env": bool(os.getenv("DATABASE_URL")),
                     "admin_bootstrap": app.config.get("ADMIN_BOOTSTRAP", ""),
                     "catalogue_error": (app.config.get("CATALOGUE_SYNC_ERROR") or "")[:300]}
         except Exception:
             return {"status": "error", "database": "unavailable"}, 503
-
-    def _admin_probe():
-        # temporary: proves whether the stored hash verifies inside the running
-        # process, so the sign-in failure can be pinned to the account or the form
-        try:
-            u = User.query.filter_by(username=os.getenv("ADMIN_USERNAME", "admin")).first()
-            if u is None:
-                return {"found": False}
-            return {"found": True,
-                    "pw_ok": bool(u.check_password(BOOTSTRAP_ADMIN_PASSWORD)),
-                    "hash_len": len(u.password_hash or "")}
-        except Exception as exc:
-            return {"error": type(exc).__name__}
 
     @app.route("/admin/login", methods=["GET", "POST"])
     @limiter.limit("5 per minute; 20 per hour", methods=["POST"])
@@ -614,11 +614,7 @@ def create_app():
                 session.clear()
                 login_user(user, remember=False, fresh=True)
                 return redirect(url_for("admin_dashboard"))
-            flash("Incorrect username or password. [diag found=%s user_pw=%s keys=%s plen=%d]" % (
-                bool(user),
-                bool(user and user.check_password(request.form.get("password", ""))),
-                ",".join(sorted(request.form.keys())),
-                len(request.form.get("password", ""))), "error")
+            flash("Incorrect username or password.", "error")
         return render_template("admin/login.html")
 
     @app.route("/admin/logout", methods=["POST"])
@@ -799,33 +795,19 @@ def create_app():
         admin_action = ""
         try:
             existing = User.query.filter_by(username=admin_username).first()
-            marker = Setting.query.get("admin_recovery")
-            pending = marker is None or marker.value != ADMIN_RECOVERY_MARKER
-            if existing is None:
+            if existing is None and admin_password:
                 admin = User(username=admin_username)
-                admin.set_password(admin_password or BOOTSTRAP_ADMIN_PASSWORD)
+                admin.set_password(admin_password)
                 db.session.add(admin)
-                admin_action = "created"
-            elif ENFORCE_BOOTSTRAP_ADMIN:
-                # The host may run several containers, each with its own SQLite
-                # file, so a one-time reset only lands in one of them. While this
-                # flag is on, every boot converges the owner password to the
-                # value in this file, which is the only thing all containers read.
-                if not existing.check_password(BOOTSTRAP_ADMIN_PASSWORD):
-                    existing.set_password(BOOTSTRAP_ADMIN_PASSWORD)
-                    admin_action = "password converged to bootstrap"
-                elif pending:
-                    admin_action = "admin ok"
-            elif pending:
-                existing.set_password(BOOTSTRAP_ADMIN_PASSWORD)
-                admin_action = "password reset (recovery)"
-            # once an admin exists the environment never rewrites its password:
-            # the owner's own choice (or the recovery reset) is the truth.
-            if pending:
-                if marker is None:
-                    db.session.add(Setting(key="admin_recovery", value=ADMIN_RECOVERY_MARKER))
-                else:
-                    marker.value = ADMIN_RECOVERY_MARKER
+                admin_action = "created from ADMIN_PASSWORD"
+            elif existing is None:
+                admin_action = "no owner: ADMIN_PASSWORD is not set"
+            elif admin_password and not existing.check_password(admin_password):
+                # the environment is the source of truth for the owner password
+                existing.set_password(admin_password)
+                admin_action = "password set from ADMIN_PASSWORD"
+            else:
+                admin_action = "owner ok"
             db.session.commit()
         except Exception as exc:
             db.session.rollback()
