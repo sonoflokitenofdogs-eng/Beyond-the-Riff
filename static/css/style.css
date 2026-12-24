@@ -1933,4 +1933,15 @@ html[data-theme="light"] .hero::after {
   html[data-theme="light"] .hero__copy {
     background: linear-gradient(180deg, rgba(244,241,237,0) 0, rgba(244,241,237,.4) 34px, rgba(244,241,237,.9) 66px, rgba(244,241,237,.98) 120px);
   }
+
+  /* short viewports: the copy takes most of the hero, so the shot rides higher */
+  @media (max-height: 780px) {
+    .hero__media img.hero-shot,
+    html[data-theme="dark"] .hero__media img.hero-shot {
+      transform: scale(1.4) translateY(-22%) !important;
+    }
+    html[data-theme="light"] .hero__media img.hero-shot {
+      transform: scale(1.4) translateY(-24%) !important;
+    }
+  }
 }
