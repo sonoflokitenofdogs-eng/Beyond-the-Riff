@@ -1945,3 +1945,84 @@ html[data-theme="light"] .hero::after {
     }
   }
 }
+
+/* ==========================================================================
+   HERO, phone only, second pass: the WHOLE photograph, top to bottom.
+   The source is landscape (2000 x 1333) and the phone hero is tall, so
+   covering the hero was throwing away the bottom of the picture. Here the
+   phone hero shows the complete frame as a full-bleed band at the top and
+   carries the rest of the hero on a blurred, darkened copy of the same
+   photograph, so the whole picture is visible and the hero stays tall.
+   Copy, wording, headline position and desktop are untouched.
+   ========================================================================== */
+@media (max-width: 899px) {
+  .hero {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: stretch;
+    padding-top: 66.65vw;   /* the band: 1333 / 2000 of the phone width */
+    min-height: min(84svh, 720px);
+  }
+
+  /* the complete frame, edge to edge, at the top of the hero */
+  html[data-theme="dark"] .hero__media img.hero-shot--stage,
+  html[data-theme="light"] .hero__media img.hero-shot--press {
+    display: block !important;
+    position: absolute; inset: 0 0 auto 0;
+    z-index: 2;
+    width: 100%; height: auto;
+    object-fit: contain !important;
+    object-position: 50% 0% !important;
+    transform: none !important;
+    filter: none !important;
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 44px), rgba(0,0,0,.55) calc(100% - 14px), transparent 100%) !important;
+    mask-image: linear-gradient(180deg, #000 calc(100% - 44px), rgba(0,0,0,.55) calc(100% - 14px), transparent 100%) !important;
+  }
+  html[data-theme="dark"] .hero__media img.hero-shot--stage {
+    filter: brightness(.97) contrast(1.05) saturate(.95) !important;
+  }
+
+  /* the atmosphere: the same photograph, blurred and pushed down, behind all of it */
+  html[data-theme="dark"] .hero__media img.hero-shot--press {
+    display: block !important;
+    position: absolute; inset: 0;
+    z-index: 1;
+    width: 100%; height: 100%;
+    object-fit: cover !important;
+    object-position: 50% 50% !important;
+    transform: none !important;
+    filter: blur(24px) brightness(.62) saturate(1) !important;
+    -webkit-mask-image: none !important; mask-image: none !important;
+  }
+  html[data-theme="light"] .hero__media img.hero-shot--stage {
+    display: block !important;
+    position: absolute; inset: 0;
+    z-index: 1;
+    width: 100%; height: 100%;
+    object-fit: cover !important;
+    object-position: 50% 50% !important;
+    transform: none !important;
+    filter: blur(30px) grayscale(1) brightness(1.72) contrast(.55) !important;
+    -webkit-mask-image: none !important; mask-image: none !important;
+  }
+
+  /* the seam between the frame and its own blur: a short dark fall so the
+     band does not read as a picture pasted into a box */
+  html[data-theme="dark"] .hero::after {
+    background:
+      linear-gradient(180deg, rgba(10,10,11,0) 0%, rgba(10,10,11,0) 34%, rgba(10,10,11,.14) 41%, rgba(10,10,11,.34) 47%, rgba(10,10,11,.6) 55%, rgba(10,10,11,.82) 66%, rgba(10,10,11,.96) 80%, #0a0a0b 92%),
+      linear-gradient(90deg, rgba(10,10,11,.28) 0%, rgba(10,10,11,.06) 50%, rgba(10,10,11,0) 78%);
+  }
+  html[data-theme="light"] .hero::after {
+    background:
+      linear-gradient(180deg, rgba(244,241,237,0) 0%, rgba(244,241,237,0) 24%, rgba(244,241,237,.3) 34%, rgba(244,241,237,.7) 48%, rgba(244,241,237,.93) 62%, #f4f1ed 76%),
+      linear-gradient(90deg, rgba(244,241,237,.25) 0%, rgba(244,241,237,.06) 52%, rgba(244,241,237,0) 80%);
+  }
+
+  /* short phones: pull the copy up so as much of it as possible clears the fold */
+  @media (max-height: 780px) {
+    html[data-theme="dark"] .hero__copy,
+    html[data-theme="light"] .hero__copy { padding-block: 52px 30px !important; }
+  }
+}
