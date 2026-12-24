@@ -612,6 +612,7 @@ html[data-theme="dark"] .media__fallback strong { text-transform: none; }
   padding-inline: var(--gut);
   display: grid; gap: 16px; align-content: start;
 }
+.hero__head { display: contents; }
 .hero__title { margin-top: 4px; }
 .hero-title em { font-style: normal; color: var(--accent); }
 html[data-theme="light"] .hero-title em {
@@ -1953,16 +1954,19 @@ html[data-theme="light"] .hero::after {
    phone hero shows the complete frame as a full-bleed band at the top and
    carries the rest of the hero on a blurred, darkened copy of the same
    photograph, so the whole picture is visible and the hero stays tall.
-   Copy, wording, headline position and desktop are untouched.
+   The headline rides on the photograph itself, left aligned; the lead,
+   buttons and drop line sit under it on the blurred ground.
+   Desktop is untouched (the head wrapper is display: contents there).
    ========================================================================== */
 @media (max-width: 899px) {
-  .hero {
+  html[data-theme="dark"] .hero,
+  html[data-theme="light"] .hero {
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
+    justify-content: flex-start;
     align-items: stretch;
+    min-height: 0 !important;
     padding-top: 66.65vw;   /* the band: 1333 / 2000 of the phone width */
-    min-height: min(84svh, 720px);
   }
 
   /* the complete frame, edge to edge, at the top of the hero */
@@ -1976,8 +1980,8 @@ html[data-theme="light"] .hero::after {
     object-position: 50% 0% !important;
     transform: none !important;
     filter: none !important;
-    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 44px), rgba(0,0,0,.55) calc(100% - 14px), transparent 100%) !important;
-    mask-image: linear-gradient(180deg, #000 calc(100% - 44px), rgba(0,0,0,.55) calc(100% - 14px), transparent 100%) !important;
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 40px), rgba(0,0,0,.5) calc(100% - 12px), transparent 100%) !important;
+    mask-image: linear-gradient(180deg, #000 calc(100% - 40px), rgba(0,0,0,.5) calc(100% - 12px), transparent 100%) !important;
   }
   html[data-theme="dark"] .hero__media img.hero-shot--stage {
     filter: brightness(.97) contrast(1.05) saturate(.95) !important;
@@ -2007,22 +2011,43 @@ html[data-theme="light"] .hero::after {
     -webkit-mask-image: none !important; mask-image: none !important;
   }
 
-  /* the seam between the frame and its own blur: a short dark fall so the
-     band does not read as a picture pasted into a box */
+  /* the headline sits on the photograph: it hangs off the top of the copy
+     block, so it lands inside the band and never moves the copy below it */
+  .hero__head {
+    position: absolute;
+    left: 0; right: 0; bottom: 100%;
+    z-index: 3;
+    display: flex; flex-direction: column; gap: 12px;
+    padding: 46px var(--gut) 24px;
+    pointer-events: none;
+  }
+  /* a scrim that only exists where the type is, so the photograph keeps its
+     own light above the headline */
+  html[data-theme="dark"] .hero__head {
+    background: linear-gradient(180deg, rgba(10,10,11,0) 0%, rgba(10,10,11,.3) 44%, rgba(10,10,11,.62) 72%, rgba(10,10,11,.84) 100%);
+  }
+  html[data-theme="light"] .hero__head {
+    background: linear-gradient(180deg, rgba(244,241,237,.7) 0%, rgba(244,241,237,.8) 44%, rgba(244,241,237,.93) 74%, rgba(244,241,237,.97) 100%);
+  }
+  html[data-theme="dark"] .hero__copy { padding-block: 42px 36px !important; }
+  html[data-theme="light"] .hero__copy { padding-block: 42px 36px !important; }
+
+  /* the ground under the copy, anchored to the band rather than to percentages */
   html[data-theme="dark"] .hero::after {
     background:
-      linear-gradient(180deg, rgba(10,10,11,0) 0%, rgba(10,10,11,0) 34%, rgba(10,10,11,.14) 41%, rgba(10,10,11,.34) 47%, rgba(10,10,11,.6) 55%, rgba(10,10,11,.82) 66%, rgba(10,10,11,.96) 80%, #0a0a0b 92%),
-      linear-gradient(90deg, rgba(10,10,11,.28) 0%, rgba(10,10,11,.06) 50%, rgba(10,10,11,0) 78%);
+      linear-gradient(180deg, rgba(10,10,11,0) 0, rgba(10,10,11,0) 66.65vw, rgba(10,10,11,.45) calc(66.65vw + 44px), rgba(10,10,11,.8) calc(66.65vw + 140px), #0a0a0b calc(66.65vw + 320px)),
+      linear-gradient(90deg, rgba(10,10,11,.26) 0%, rgba(10,10,11,.05) 50%, rgba(10,10,11,0) 78%);
   }
   html[data-theme="light"] .hero::after {
     background:
-      linear-gradient(180deg, rgba(244,241,237,0) 0%, rgba(244,241,237,0) 24%, rgba(244,241,237,.3) 34%, rgba(244,241,237,.7) 48%, rgba(244,241,237,.93) 62%, #f4f1ed 76%),
-      linear-gradient(90deg, rgba(244,241,237,.25) 0%, rgba(244,241,237,.06) 52%, rgba(244,241,237,0) 80%);
+      linear-gradient(180deg, rgba(244,241,237,0) 0, rgba(244,241,237,0) 66.65vw, rgba(244,241,237,.7) calc(66.65vw + 30px), rgba(244,241,237,.96) calc(66.65vw + 120px), #f4f1ed calc(66.65vw + 240px)),
+      linear-gradient(90deg, rgba(244,241,237,.22) 0%, rgba(244,241,237,.05) 52%, rgba(244,241,237,0) 80%);
   }
 
-  /* short phones: pull the copy up so as much of it as possible clears the fold */
+  /* short phones: keep the copy tight so the buttons clear the fold */
   @media (max-height: 780px) {
     html[data-theme="dark"] .hero__copy,
-    html[data-theme="light"] .hero__copy { padding-block: 52px 30px !important; }
+    html[data-theme="light"] .hero__copy { padding-block: 34px 28px !important; }
+    .hero__head { padding: 30px var(--gut) 18px; }
   }
 }
