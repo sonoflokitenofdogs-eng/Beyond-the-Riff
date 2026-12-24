@@ -1980,24 +1980,23 @@ html[data-theme="light"] .hero::after {
     object-position: 50% 0% !important;
     transform: none !important;
     filter: none !important;
-    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 40px), rgba(0,0,0,.5) calc(100% - 12px), transparent 100%) !important;
-    mask-image: linear-gradient(180deg, #000 calc(100% - 40px), rgba(0,0,0,.5) calc(100% - 12px), transparent 100%) !important;
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 74px), rgba(0,0,0,.55) calc(100% - 26px), transparent 100%) !important;
+    mask-image: linear-gradient(180deg, #000 calc(100% - 74px), rgba(0,0,0,.55) calc(100% - 26px), transparent 100%) !important;
   }
   html[data-theme="dark"] .hero__media img.hero-shot--stage {
     filter: brightness(.97) contrast(1.05) saturate(.95) !important;
   }
 
-  /* the atmosphere: the same photograph, blurred and pushed down, behind all of it */
-  html[data-theme="dark"] .hero__media img.hero-shot--press {
-    display: block !important;
-    position: absolute; inset: 0;
-    z-index: 1;
-    width: 100%; height: 100%;
-    object-fit: cover !important;
-    object-position: 50% 50% !important;
-    transform: none !important;
-    filter: blur(24px) brightness(.62) saturate(1) !important;
-    -webkit-mask-image: none !important; mask-image: none !important;
+  /* the atmosphere: the same photograph, blurred, behind all of it. Dark keeps
+     the COLOUR frame here (the halftone is grayscale and would flatten it) */
+  html[data-theme="dark"] .hero__media img.hero-shot--press { display: none !important; }
+  html[data-theme="dark"] .hero::before {
+    content: ""; display: block !important;
+    position: absolute; inset: -12% -12% 0;
+    z-index: 0;                   /* under .hero__media, so the band stays sharp */
+    background: url('../img/hero-hands.jpg') 50% 42% / cover no-repeat;
+    filter: blur(38px) brightness(1.24) saturate(1.15) contrast(.95);
+    pointer-events: none;
   }
   html[data-theme="light"] .hero__media img.hero-shot--stage {
     display: block !important;
@@ -2006,8 +2005,8 @@ html[data-theme="light"] .hero::after {
     width: 100%; height: 100%;
     object-fit: cover !important;
     object-position: 50% 50% !important;
-    transform: none !important;
-    filter: blur(30px) grayscale(1) brightness(1.72) contrast(.55) !important;
+    transform: scale(1.12) !important;
+    filter: blur(34px) grayscale(1) brightness(1.62) contrast(.62) !important;
     -webkit-mask-image: none !important; mask-image: none !important;
   }
 
@@ -2016,18 +2015,20 @@ html[data-theme="light"] .hero::after {
   .hero__head {
     position: absolute;
     left: 0; right: 0; bottom: 100%;
+    height: 66.65vw;              /* the band, so the type can centre in it */
+    box-sizing: border-box;
     z-index: 3;
-    display: flex; flex-direction: column; gap: 12px;
-    padding: 46px var(--gut) 24px;
+    display: flex; flex-direction: column; justify-content: center; gap: 12px;
+    padding: 0 var(--gut);
     pointer-events: none;
   }
-  /* a scrim that only exists where the type is, so the photograph keeps its
-     own light above the headline */
+  /* a scrim weighted to the left, where the type is, so the photograph keeps
+     its own light and colour on the right of the band */
   html[data-theme="dark"] .hero__head {
-    background: linear-gradient(180deg, rgba(10,10,11,0) 0%, rgba(10,10,11,.3) 44%, rgba(10,10,11,.62) 72%, rgba(10,10,11,.84) 100%);
+    background: linear-gradient(90deg, rgba(10,10,11,.6) 0%, rgba(10,10,11,.44) 42%, rgba(10,10,11,.14) 76%, rgba(10,10,11,0) 100%);
   }
   html[data-theme="light"] .hero__head {
-    background: linear-gradient(180deg, rgba(244,241,237,.7) 0%, rgba(244,241,237,.8) 44%, rgba(244,241,237,.93) 74%, rgba(244,241,237,.97) 100%);
+    background: linear-gradient(90deg, rgba(244,241,237,.82) 0%, rgba(244,241,237,.66) 42%, rgba(244,241,237,.24) 76%, rgba(244,241,237,0) 100%);
   }
   html[data-theme="dark"] .hero__copy { padding-block: 42px 36px !important; }
   html[data-theme="light"] .hero__copy { padding-block: 42px 36px !important; }
@@ -2035,19 +2036,26 @@ html[data-theme="light"] .hero::after {
   /* the ground under the copy, anchored to the band rather than to percentages */
   html[data-theme="dark"] .hero::after {
     background:
-      linear-gradient(180deg, rgba(10,10,11,0) 0, rgba(10,10,11,0) 66.65vw, rgba(10,10,11,.45) calc(66.65vw + 44px), rgba(10,10,11,.8) calc(66.65vw + 140px), #0a0a0b calc(66.65vw + 320px)),
-      linear-gradient(90deg, rgba(10,10,11,.26) 0%, rgba(10,10,11,.05) 50%, rgba(10,10,11,0) 78%);
+      linear-gradient(180deg, rgba(10,10,11,0) 0, rgba(10,10,11,0) 66.65vw, rgba(10,10,11,.22) calc(66.65vw + 30px), rgba(10,10,11,.04) calc(66.65vw + 150px), rgba(10,10,11,.08) calc(100% - 110px), rgba(10,10,11,.55) 100%);
   }
   html[data-theme="light"] .hero::after {
     background:
-      linear-gradient(180deg, rgba(244,241,237,0) 0, rgba(244,241,237,0) 66.65vw, rgba(244,241,237,.7) calc(66.65vw + 30px), rgba(244,241,237,.96) calc(66.65vw + 120px), #f4f1ed calc(66.65vw + 240px)),
-      linear-gradient(90deg, rgba(244,241,237,.22) 0%, rgba(244,241,237,.05) 52%, rgba(244,241,237,0) 80%);
+      linear-gradient(180deg, rgba(244,241,237,0) 0, rgba(244,241,237,0) 66.65vw, rgba(244,241,237,.42) calc(66.65vw + 30px), rgba(244,241,237,.22) calc(66.65vw + 150px), rgba(244,241,237,.35) calc(100% - 120px), rgba(244,241,237,.96) 100%);
+  }
+
+  /* a scrim behind the copy only, soft and weighted to the side the type sits
+     on, so the haze keeps its colour where there is no text */
+  html[data-theme="dark"] .hero__copy {
+    background: radial-gradient(135% 115% at 0% 42%, rgba(10,10,11,.52) 0%, rgba(10,10,11,.40) 46%, rgba(10,10,11,.16) 74%, rgba(10,10,11,0) 100%);
+  }
+  html[data-theme="light"] .hero__copy {
+    background: radial-gradient(135% 115% at 0% 42%, rgba(244,241,237,.62) 0%, rgba(244,241,237,.5) 46%, rgba(244,241,237,.24) 74%, rgba(244,241,237,0) 100%);
   }
 
   /* short phones: keep the copy tight so the buttons clear the fold */
   @media (max-height: 780px) {
     html[data-theme="dark"] .hero__copy,
     html[data-theme="light"] .hero__copy { padding-block: 34px 28px !important; }
-    .hero__head { padding: 30px var(--gut) 18px; }
+    .hero__head { gap: 8px; }
   }
 }
