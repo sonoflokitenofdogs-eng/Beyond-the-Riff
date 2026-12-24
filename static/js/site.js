@@ -364,20 +364,21 @@ document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
     function show(next) {
       const src = next < 0 ? original : shots[next];
       if (!src || img.getAttribute('src') === src) return;
-      img.style.opacity = '0';
-      const pre = new Image();
-      pre.onload = () => { img.src = src; img.style.opacity = '1'; };
-      pre.onerror = () => { img.style.opacity = '1'; };
-      pre.src = src;
+      /* every shot is already decoded, so the swap is a paint, not a fetch:
+         no blank gap, and letting go puts the first photo back at once */
+      img.src = src;
+    }
+
+    function step() {
+      index = (index + 1) % shots.length;
+      show(index);
     }
 
     function start() {
       if (timer) return;
       index = 0;
-      timer = window.setInterval(() => {
-        index = (index + 1) % shots.length;
-        show(index);
-      }, 900);
+      step();                                   /* the next colour lands under the finger */
+      timer = window.setInterval(step, 900);
     }
 
     function stop() {
@@ -401,6 +402,10 @@ document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
     const release = () => { holding = false; stop(); };
     card.addEventListener('touchend', release);
     card.addEventListener('touchcancel', release);
+    card.addEventListener('pointerup', release);
+    card.addEventListener('pointercancel', release);
+    document.addEventListener('touchend', release);
+    document.addEventListener('touchcancel', release);
     card.addEventListener('contextmenu', (e) => { if (holding) e.preventDefault(); });
     card.addEventListener('click', (e) => {
       if (swallowClick) {
