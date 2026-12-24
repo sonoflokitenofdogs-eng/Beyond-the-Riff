@@ -13,6 +13,7 @@ STRINGS = {
     "cart_colour": ("Colour", "اللون"),
     # brand & meta
     "brand_full": ("Beyond the Riff", "بيوند ذا ريف"),
+    "brand_short": ("Riff", "ريف"),
     "tagline": ("Wear the noise", "البس الصوت العالي"),
     "meta_description": (
         "Independent rock and metal apparel, printed in Cairo. Cash on delivery across Egypt.",
@@ -54,9 +55,9 @@ STRINGS = {
 
     # home
     "hero_kicker": ("Independent rock & metal — Cairo", "روك وميتال مستقل — القاهرة"),
-    "hero_l1": ("Wear", "البس"),
-    "hero_l2": ("the", "الصوت"),
-    "hero_l3": ("noise.", "العالي."),
+    "hero_l1": ("Beyond", "بيوند"),
+    "hero_l2": ("the", "ذا"),
+    "hero_l3": ("riff.", "ريف."),
     "hero_lead": (
         "Not another basic tee. A uniform for the loud, the restless, and everyone who was never built to blend in.",
         "مش تيشيرت عادي. يونيفورم للي صوتهم عالي، للي مش بيعرفوا يقعدوا ساكتين، ولكل اللي عمرهم ما اختاروا الاندماج.",

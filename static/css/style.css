@@ -1828,3 +1828,68 @@ html[data-theme="dark"] .pcard__no, html[data-theme="dark"] .pdp__index {
 
 /* the SIZE GUIDE anchor must not land its first line under the sticky header */
 #size-guide, .acc__body { scroll-margin-top: calc(var(--hdr) + 14px); }
+
+/* ==========================================================================
+   HERO, final: the photograph is the page. Full bleed, no frame, no edge.
+   The copy keeps its place on the left; only a veil goes under it.
+   ========================================================================== */
+.hero { display: flex; align-items: center; position: relative; overflow: hidden; padding: 0; min-height: 0; }
+.hero::before { display: none !important; }
+.hero__media {
+  position: absolute !important; inset: 0 !important;
+  width: auto !important; height: auto !important;
+  margin: 0 !important; aspect-ratio: auto !important;
+  border: 0 !important; background: none !important; box-shadow: none !important;
+  z-index: 0;
+}
+.hero__media img.hero-shot {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: 62% 40%;
+  transform: none !important; display: block;
+  -webkit-mask-image: none !important; mask-image: none !important;
+  border: 0 !important; box-shadow: none !important;
+}
+html[data-theme="dark"] .hero__media img.hero-shot,
+html[data-theme="light"] .hero__media img.hero-shot {
+  -webkit-mask-image: none !important; mask-image: none !important;
+  -webkit-mask-size: auto !important; mask-size: auto !important;
+}
+html[data-theme="dark"] .hero__media img.hero-shot--press { display: none; }
+html[data-theme="light"] .hero__media img.hero-shot--stage { display: none; }
+html[data-theme="dark"] .hero__media img.hero-shot--stage { display: block; filter: brightness(.92) contrast(1.06) saturate(.95); }
+html[data-theme="dark"] .hero__media img.hero-shot,
+html[data-theme="light"] .hero__media img.hero-shot { object-fit: cover !important; object-position: 62% 40% !important; }
+html[data-theme="dark"] .hero { min-height: min(82svh, 820px) !important; }
+html[data-theme="light"] .hero { min-height: min(82svh, 820px) !important; }
+html[data-theme="light"] .hero__media img.hero-shot--press { display: block; filter: none; }
+
+.hero__copy { position: relative; z-index: 2; padding-block: 120px 64px; }
+.hero::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(10,10,11,0) 66%, rgba(10,10,11,.55) 90%, #0a0a0b 100%),
+    linear-gradient(90deg, rgba(10,10,11,.95) 0%, rgba(10,10,11,.9) 26%, rgba(10,10,11,.55) 48%, rgba(10,10,11,.08) 70%, rgba(10,10,11,0) 84%);
+}
+html[data-theme="light"] .hero::after {
+  background:
+    linear-gradient(180deg, rgba(244,241,237,0) 66%, rgba(244,241,237,.6) 90%, #f4f1ed 100%),
+    linear-gradient(90deg, rgba(244,241,237,.97) 0%, rgba(244,241,237,.93) 26%, rgba(244,241,237,.66) 48%, rgba(244,241,237,.12) 72%, rgba(244,241,237,0) 86%);
+}
+
+@media (min-width: 900px) {
+  .hero { display: flex; align-items: center; min-height: min(80svh, 780px); }
+  .hero__copy { padding-block: 150px 80px; max-width: min(720px, 58vw); }
+}
+@media (max-width: 899px) {
+  .hero { display: flex; align-items: flex-end; min-height: min(88svh, 780px); }
+  .hero__copy { padding-block: 48px 44px; }
+  .hero__media img.hero-shot,
+  html[data-theme="dark"] .hero__media img.hero-shot,
+  html[data-theme="light"] .hero__media img.hero-shot { object-fit: cover !important; object-position: 60% 30% !important; }
+  .hero::after {
+    background: linear-gradient(180deg, rgba(10,10,11,.05) 0%, rgba(10,10,11,.42) 26%, rgba(10,10,11,.88) 46%, #0a0a0b 66%);
+  }
+  html[data-theme="light"] .hero::after {
+    background: linear-gradient(180deg, rgba(244,241,237,.06) 0%, rgba(244,241,237,.58) 26%, rgba(244,241,237,.96) 46%, #f4f1ed 66%);
+  }
+}
