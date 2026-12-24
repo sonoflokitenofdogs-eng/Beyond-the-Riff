@@ -2051,6 +2051,16 @@ html[data-theme="light"] .hero::after {
       linear-gradient(180deg, rgba(244,241,237,0) 0, rgba(244,241,237,0) calc(100% - 80px), rgba(244,241,237,.55) 100%);
   }
 
+  /* the headline stacks one word to a line on a phone: BEYOND / THE / RIFF.,
+     with the box still hugging RIFF. rather than stretching to the column */
+  .hero-title em,
+  html[data-theme="dark"] .hero-title em,
+  html[data-theme="light"] .hero-title em {
+    display: block;
+    width: -moz-fit-content;
+    width: fit-content;
+  }
+
   /* short phones: keep the copy tight so the buttons clear the fold */
   @media (max-height: 780px) {
     html[data-theme="dark"] .hero__copy,
