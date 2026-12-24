@@ -2021,8 +2021,8 @@ html[data-theme="light"] .hero::after {
   }
   /* no scrim of its own: the hero-wide scrim in .hero::after covers this too,
      so nothing changes strength exactly at the join */
-  html[data-theme="dark"] .hero__copy { padding-block: 42px 36px !important; }
-  html[data-theme="light"] .hero__copy { padding-block: 42px 36px !important; }
+  html[data-theme="dark"] .hero__copy,
+  html[data-theme="light"] .hero__copy { padding-block: 12px 26px !important; gap: 12px; }
 
   /* the ground under the copy, anchored to the band rather than to percentages */
 
@@ -2032,29 +2032,29 @@ html[data-theme="light"] .hero::after {
     background:
       linear-gradient(90deg, rgba(10,10,11,.58) 0%, rgba(10,10,11,.44) 42%, rgba(10,10,11,.14) 76%, rgba(10,10,11,0) 100%),
       linear-gradient(180deg,
-        rgba(28,44,70,0) calc(66.65vw - 92px),
-        rgba(28,44,70,.62) calc(66.65vw - 46px),
-        rgba(28,44,70,1) calc(66.65vw - 12px),
-        rgba(28,44,70,1) calc(66.65vw + 12px),
-        rgba(28,44,70,0) calc(66.65vw + 240px)),
+        rgba(28,44,70,0) calc(66.65vw - 48px),
+        rgba(28,44,70,.72) calc(66.65vw - 24px),
+        rgba(28,44,70,1) calc(66.65vw - 10px),
+        rgba(28,44,70,1) calc(66.65vw + 10px),
+        rgba(28,44,70,0) calc(66.65vw + 210px)),
       linear-gradient(180deg, rgba(10,10,11,0) 0, rgba(10,10,11,0) calc(100% - 80px), rgba(10,10,11,.55) 100%);
   }
   html[data-theme="light"] .hero::after {
     background:
       linear-gradient(90deg, rgba(244,241,237,.86) 0%, rgba(244,241,237,.7) 42%, rgba(244,241,237,.26) 76%, rgba(244,241,237,0) 100%),
       linear-gradient(180deg,
-        rgba(32,31,29,0) calc(66.65vw - 92px),
-        rgba(32,31,29,.62) calc(66.65vw - 46px),
-        rgba(32,31,29,1) calc(66.65vw - 12px),
-        rgba(32,31,29,1) calc(66.65vw + 12px),
-        rgba(32,31,29,0) calc(66.65vw + 260px)),
+        rgba(32,31,29,0) calc(66.65vw - 48px),
+        rgba(32,31,29,.72) calc(66.65vw - 24px),
+        rgba(32,31,29,1) calc(66.65vw - 10px),
+        rgba(32,31,29,1) calc(66.65vw + 10px),
+        rgba(32,31,29,0) calc(66.65vw + 230px)),
       linear-gradient(180deg, rgba(244,241,237,0) 0, rgba(244,241,237,0) calc(100% - 80px), rgba(244,241,237,.55) 100%);
   }
 
   /* short phones: keep the copy tight so the buttons clear the fold */
   @media (max-height: 780px) {
     html[data-theme="dark"] .hero__copy,
-    html[data-theme="light"] .hero__copy { padding-block: 34px 28px !important; }
+    html[data-theme="light"] .hero__copy { padding-block: 10px 20px !important; }
     .hero__head { gap: 8px; }
   }
 }
