@@ -1980,8 +1980,7 @@ html[data-theme="light"] .hero::after {
     object-position: 50% 0% !important;
     transform: none !important;
     filter: none !important;
-    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 74px), rgba(0,0,0,.55) calc(100% - 26px), transparent 100%) !important;
-    mask-image: linear-gradient(180deg, #000 calc(100% - 74px), rgba(0,0,0,.55) calc(100% - 26px), transparent 100%) !important;
+    -webkit-mask-image: none !important; mask-image: none !important;
   }
   html[data-theme="dark"] .hero__media img.hero-shot--stage {
     filter: brightness(.97) contrast(1.05) saturate(.95) !important;
@@ -1995,19 +1994,17 @@ html[data-theme="light"] .hero::after {
     position: absolute; inset: -12% -12% 0;
     z-index: 0;                   /* under .hero__media, so the band stays sharp */
     background: url('../img/hero-hands.jpg') 50% 42% / cover no-repeat;
-    filter: blur(38px) brightness(1.24) saturate(1.15) contrast(.95);
+    filter: blur(38px) brightness(1.32) saturate(1.18) contrast(.95);
     pointer-events: none;
   }
-  html[data-theme="light"] .hero__media img.hero-shot--stage {
-    display: block !important;
-    position: absolute; inset: 0;
-    z-index: 1;
-    width: 100%; height: 100%;
-    object-fit: cover !important;
-    object-position: 50% 50% !important;
-    transform: scale(1.12) !important;
-    filter: blur(34px) grayscale(1) brightness(1.62) contrast(.62) !important;
-    -webkit-mask-image: none !important; mask-image: none !important;
+  html[data-theme="light"] .hero__media img.hero-shot--stage { display: none !important; }
+  html[data-theme="light"] .hero::before {
+    content: ""; display: block !important;
+    position: absolute; inset: -12% -12% 0;
+    z-index: 0;
+    background: url('../img/hero-hands-press.jpg') 50% 40% / cover no-repeat;
+    filter: blur(38px) grayscale(1) brightness(1.55) contrast(.7);
+    pointer-events: none;
   }
 
   /* the headline sits on the photograph: it hangs off the top of the copy
@@ -2022,34 +2019,36 @@ html[data-theme="light"] .hero::after {
     padding: 0 var(--gut);
     pointer-events: none;
   }
-  /* a scrim weighted to the left, where the type is, so the photograph keeps
-     its own light and colour on the right of the band */
-  html[data-theme="dark"] .hero__head {
-    background: linear-gradient(90deg, rgba(10,10,11,.6) 0%, rgba(10,10,11,.44) 42%, rgba(10,10,11,.14) 76%, rgba(10,10,11,0) 100%);
-  }
-  html[data-theme="light"] .hero__head {
-    background: linear-gradient(90deg, rgba(244,241,237,.82) 0%, rgba(244,241,237,.66) 42%, rgba(244,241,237,.24) 76%, rgba(244,241,237,0) 100%);
-  }
+  /* no scrim of its own: the hero-wide scrim in .hero::after covers this too,
+     so nothing changes strength exactly at the join */
   html[data-theme="dark"] .hero__copy { padding-block: 42px 36px !important; }
   html[data-theme="light"] .hero__copy { padding-block: 42px 36px !important; }
 
   /* the ground under the copy, anchored to the band rather than to percentages */
+
+  /* one scrim for the whole hero, weighted to the left where the type is, so
+     the haze keeps its colour on the right and nothing steps at the join */
   html[data-theme="dark"] .hero::after {
     background:
-      linear-gradient(180deg, rgba(10,10,11,0) 0, rgba(10,10,11,0) 66.65vw, rgba(10,10,11,.22) calc(66.65vw + 30px), rgba(10,10,11,.04) calc(66.65vw + 150px), rgba(10,10,11,.08) calc(100% - 110px), rgba(10,10,11,.55) 100%);
+      linear-gradient(90deg, rgba(10,10,11,.58) 0%, rgba(10,10,11,.44) 42%, rgba(10,10,11,.14) 76%, rgba(10,10,11,0) 100%),
+      linear-gradient(180deg,
+        rgba(28,44,70,0) calc(66.65vw - 92px),
+        rgba(28,44,70,.62) calc(66.65vw - 46px),
+        rgba(28,44,70,1) calc(66.65vw - 12px),
+        rgba(28,44,70,1) calc(66.65vw + 12px),
+        rgba(28,44,70,0) calc(66.65vw + 240px)),
+      linear-gradient(180deg, rgba(10,10,11,0) 0, rgba(10,10,11,0) calc(100% - 80px), rgba(10,10,11,.55) 100%);
   }
   html[data-theme="light"] .hero::after {
     background:
-      linear-gradient(180deg, rgba(244,241,237,0) 0, rgba(244,241,237,0) 66.65vw, rgba(244,241,237,.42) calc(66.65vw + 30px), rgba(244,241,237,.22) calc(66.65vw + 150px), rgba(244,241,237,.35) calc(100% - 120px), rgba(244,241,237,.96) 100%);
-  }
-
-  /* a scrim behind the copy only, soft and weighted to the side the type sits
-     on, so the haze keeps its colour where there is no text */
-  html[data-theme="dark"] .hero__copy {
-    background: radial-gradient(135% 115% at 0% 42%, rgba(10,10,11,.52) 0%, rgba(10,10,11,.40) 46%, rgba(10,10,11,.16) 74%, rgba(10,10,11,0) 100%);
-  }
-  html[data-theme="light"] .hero__copy {
-    background: radial-gradient(135% 115% at 0% 42%, rgba(244,241,237,.62) 0%, rgba(244,241,237,.5) 46%, rgba(244,241,237,.24) 74%, rgba(244,241,237,0) 100%);
+      linear-gradient(90deg, rgba(244,241,237,.86) 0%, rgba(244,241,237,.7) 42%, rgba(244,241,237,.26) 76%, rgba(244,241,237,0) 100%),
+      linear-gradient(180deg,
+        rgba(32,31,29,0) calc(66.65vw - 92px),
+        rgba(32,31,29,.62) calc(66.65vw - 46px),
+        rgba(32,31,29,1) calc(66.65vw - 12px),
+        rgba(32,31,29,1) calc(66.65vw + 12px),
+        rgba(32,31,29,0) calc(66.65vw + 260px)),
+      linear-gradient(180deg, rgba(244,241,237,0) 0, rgba(244,241,237,0) calc(100% - 80px), rgba(244,241,237,.55) 100%);
   }
 
   /* short phones: keep the copy tight so the buttons clear the fold */
