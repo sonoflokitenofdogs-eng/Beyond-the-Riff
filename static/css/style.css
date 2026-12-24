@@ -1893,3 +1893,44 @@ html[data-theme="light"] .hero::after {
     background: linear-gradient(180deg, rgba(244,241,237,.06) 0%, rgba(244,241,237,.58) 26%, rgba(244,241,237,.96) 46%, #f4f1ed 66%);
   }
 }
+
+/* ==========================================================================
+   HERO, phone only: the singer, bigger and centred.
+   On a phone the photograph used to sit as a thin lit band with the performer
+   lost behind the smoke and the veil. Here the shot is pushed in on him and
+   held in the middle of the frame, and the veil is lifted so he reads.
+   The copy keeps its place, size and wording. Desktop is untouched.
+   ========================================================================== */
+@media (max-width: 899px) {
+  .hero__media img.hero-shot,
+  html[data-theme="dark"] .hero__media img.hero-shot,
+  html[data-theme="light"] .hero__media img.hero-shot {
+    object-position: 50% 50% !important;
+    transform: scale(1.3) translateY(-12%) !important;
+    transform-origin: 50% 50% !important;
+  }
+  html[data-theme="dark"] .hero__media img.hero-shot--stage {
+    filter: brightness(1) contrast(1.05) saturate(.95) !important;
+  }
+  /* dark: the room stays dark, but only the bottom third goes solid */
+  .hero::after {
+    background:
+      linear-gradient(180deg, rgba(10,10,11,0) 0%, rgba(10,10,11,.05) 24%, rgba(10,10,11,.22) 40%, rgba(10,10,11,.55) 52%, rgba(10,10,11,.85) 66%, rgba(10,10,11,.97) 78%, #0a0a0b 88%),
+      linear-gradient(90deg, rgba(10,10,11,.45) 0%, rgba(10,10,11,.14) 52%, rgba(10,10,11,0) 78%);
+  }
+  /* light: the print runs down to the copy and dissolves into paper there */
+  html[data-theme="light"] .hero__media img.hero-shot {
+    transform: scale(1.3) translateY(-14%) !important;
+  }
+  html[data-theme="light"] .hero__media img.hero-shot--press {
+    filter: brightness(1.15) contrast(.88) !important;
+  }
+  html[data-theme="light"] .hero::after {
+    background:
+      linear-gradient(180deg, rgba(244,241,237,0) 0%, rgba(244,241,237,.15) 60%, rgba(244,241,237,.7) 80%, rgba(244,241,237,.95) 92%, #f4f1ed 100%),
+      linear-gradient(90deg, rgba(244,241,237,.3) 0%, rgba(244,241,237,.08) 55%, rgba(244,241,237,0) 80%);
+  }
+  html[data-theme="light"] .hero__copy {
+    background: linear-gradient(180deg, rgba(244,241,237,0) 0, rgba(244,241,237,.4) 34px, rgba(244,241,237,.9) 66px, rgba(244,241,237,.98) 120px);
+  }
+}
