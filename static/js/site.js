@@ -521,24 +521,34 @@ document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
       event.preventDefault();
       lock(true);
 
+      /* a request that never answers must not leave the button dead: it is
+         released after twelve seconds and is NOT sent again by itself, because
+         the shop may well have taken the order already */
+      var controller = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = setTimeout(function () { if (controller) controller.abort(); }, 12000);
+
       fetch(form.action, {
         method: 'POST',
         body: new FormData(form),
         credentials: 'same-origin',
         redirect: 'follow',
+        signal: controller ? controller.signal : undefined,
         headers: { 'X-Requested-With': 'soft-nav' }
       }).then(function (response) {
+        clearTimeout(timer);
         if (!response.ok) throw new Error('status ' + response.status);
         var type = response.headers.get('content-type') || '';
         if (type.indexOf('text/html') === -1) throw new Error('not html');
         return response.text();
       }).then(function (html) {
+        clearTimeout(timer);
         var doc = new DOMParser().parseFromString(html, 'text/html');
         var badge = doc.querySelector('.bag-link b');
         setBag(badge ? badge.textContent.trim() : '');
         showFlash(Array.prototype.slice.call(doc.querySelectorAll('.flash')));
         lock(false);
       }).catch(function (err) {
+        clearTimeout(timer);
         lock(false);
         var message = err && err.message ? String(err.message) : '';
         /* the server answered and the add did not happen the way it should:
