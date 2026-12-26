@@ -466,7 +466,7 @@ document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
   if (!audio || !btn) return;
 
   var KEY = 'btr-riff';
-  var LEVEL = 0.55;
+  var LEVEL = 0.62;
   var labelPlay = btn.getAttribute('data-label-play') || 'Play the riff';
   var labelStop = btn.getAttribute('data-label-stop') || 'Stop the riff';
   var state = { on: false, at: 0 };

@@ -1,9 +1,12 @@
 riff.mp3 — the track behind the RIFF button.
 
-Source: "Feet Gone Wild (Slow Version)" by Monplaisir, released under CC0 1.0
-(public domain dedication) on ccMixter: https://ccmixter.org/files/Monplaisir/56218
+Source: "Metal_Song_Short30.wav" by bainmack, released under CC0 1.0 (public
+domain dedication) on Freesound: https://freesound.org/people/bainmack/sounds/678503/
 Licence: https://creativecommons.org/publicdomain/zero/1.0/
+The uploader's own description: a metal guitar, bass and drums section recorded
+at 220 bpm, guitar DI through Guitar Rig 5. Duration 0:45.681.
 
-Edited for the site: a 30 second excerpt taken from the track, faded in and out
-and levelled. No other changes. CC0 asks for no credit; this note is here so the
-provenance of the file is never a question.
+Edited for the site: a 30 second section taken from 0:01.8 (where the riff
+starts), faded in and out, levelled, encoded to 96 kbps stereo mp3. No other
+changes. CC0 asks for no credit; this note is here so the provenance of the file
+is never a question.
