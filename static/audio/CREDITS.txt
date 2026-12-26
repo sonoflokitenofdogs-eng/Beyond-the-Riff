@@ -1,12 +1,10 @@
-riff.mp3 — the track behind the RIFF button.
+sonne.mp3 - the track behind the RIFF button.
 
-Source: "Metal_Song_Short30.wav" by bainmack, released under CC0 1.0 (public
-domain dedication) on Freesound: https://freesound.org/people/bainmack/sounds/678503/
-Licence: https://creativecommons.org/publicdomain/zero/1.0/
-The uploader's own description: a metal guitar, bass and drums section recorded
-at 220 bpm, guitar DI through Guitar Rig 5. Duration 0:45.681.
+Provenance: supplied by the site owner on 26 December 2026. The owner sent a
+video file and this audio was extracted from it (mp3, 96 kbps stereo, 44.1 kHz,
+197.8 seconds, 2,374,037 bytes). No free licence is claimed for this file and
+none is implied: it is here on the owner's instruction, and the owner is
+responsible for the right to use it.
 
-Edited for the site: a 30 second section taken from 0:01.8 (where the riff
-starts), faded in and out, levelled, encoded to 96 kbps stereo mp3. No other
-changes. CC0 asks for no credit; this note is here so the provenance of the file
-is never a question.
+Replaces the previous track (bainmack, "Metal_Song_Short30", CC0 1.0, Freesound
+678503), which was removed from the site with this change.

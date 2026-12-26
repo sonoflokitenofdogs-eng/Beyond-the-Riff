@@ -578,6 +578,18 @@ bootSite();
   if (!audio || !btn) return;
 
   var KEY = 'btr-riff';
+  /* The track is 2.4 MB and nearly three minutes long: nothing is fetched from
+     the network until the transport is actually asked to play. */
+  var trackSrc = audio.getAttribute('data-src') || audio.getAttribute('src') || '';
+
+  function ensureSource() {
+    if (!trackSrc) return;
+    if (!audio.getAttribute('src')) {
+      audio.setAttribute('src', trackSrc);
+      audio.load();
+    }
+  }
+
   var LEVEL = 0.62;
   var labelPlay = btn.getAttribute('data-label-play') || 'Play the riff';
   var labelStop = btn.getAttribute('data-label-stop') || 'Stop the riff';
@@ -642,6 +654,7 @@ bootSite();
   }
 
   function start(allowSilent) {
+    ensureSource();
     seekBack();
     audio.muted = false;
     audio.volume = 0;
