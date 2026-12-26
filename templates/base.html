@@ -197,11 +197,9 @@
           data-label-stop="{{ t('music_stop') }}"
           aria-label="{{ t('music_play') }}" title="{{ t('music_play') }}">
     <span class="riff-btn__icon" aria-hidden="true">
-      <svg class="rp-play" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>
-      <svg class="rp-stop" viewBox="0 0 24 24" fill="currentColor"><rect x="5.5" y="5.5" width="13" height="13"/></svg>
+      <svg class="rp-play" viewBox="0 0 24 24" fill="currentColor"><path d="M7.7 5.7 19.4 12 7.7 18.3Z"/></svg>
+      <svg class="rp-stop" viewBox="0 0 24 24" fill="currentColor"><rect x="7.9" y="6.1" width="3.6" height="11.8"/><rect x="12.5" y="6.1" width="3.6" height="11.8"/></svg>
     </span>
-    <span class="riff-btn__label">{{ t('brand_short') }}</span>
-    <span class="riff-bars" aria-hidden="true"><i></i><i></i><i></i></span>
   </button>
   <audio data-riff-audio loop preload="none" data-src="{{ url_for('static', filename='audio/sonne.mp3') }}?v={{ config.ASSET_V }}"></audio>
 </div>
