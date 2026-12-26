@@ -533,6 +533,8 @@ document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
     seekBack();
     audio.muted = false;
     audio.volume = 0;
+    state.on = true;
+    paint();
     var attempt = audio.play();
     if (!attempt || !attempt.then) {
       state.on = true; paint(); audio.volume = LEVEL; return;
