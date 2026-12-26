@@ -1,4 +1,15 @@
-/* Beyond the Riff — theme, menu, filters, steppers, small form behaviour */
+/* Beyond the Riff — theme, menu, filters, steppers, small form behaviour.
+   The page can be swapped in place (see soft navigation at the foot of this
+   file), so every binding lives in bootSite() and can be run again on the new
+   markup. Listeners put on document or window are given an abort signal that
+   the next run cancels, so a swap never stacks them up. */
+var bootCtrl = null;
+
+function bootSite() {
+  if (bootCtrl) bootCtrl.abort();
+  bootCtrl = typeof AbortController === 'function' ? new AbortController() : null;
+  var signal = bootCtrl ? bootCtrl.signal : undefined;
+
 (function () {
   'use strict';
 
@@ -53,7 +64,7 @@
   if (closeBtn) closeBtn.addEventListener('click', closeSheet);
   document.addEventListener('keydown', function (event) {
     if (event.key === 'Escape' && sheet && sheet.classList.contains('is-open')) closeSheet();
-  });
+  }, { signal: signal });
 
   /* ---------- collection filter ---------- */
   var filters = document.getElementById('filters');
@@ -404,8 +415,8 @@ document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
     card.addEventListener('touchcancel', release);
     card.addEventListener('pointerup', release);
     card.addEventListener('pointercancel', release);
-    document.addEventListener('touchend', release);
-    document.addEventListener('touchcancel', release);
+    document.addEventListener('touchend', release, { signal: signal });
+    document.addEventListener('touchcancel', release, { signal: signal });
     card.addEventListener('contextmenu', (e) => { if (holding) e.preventDefault(); });
     card.addEventListener('click', (e) => {
       if (swallowClick) {
@@ -450,6 +461,10 @@ document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
     });
   });
 })();
+
+} /* bootSite */
+
+bootSite();
 
 /* ------------------------------------- the riff: one small transport, no autoplay
    The choice lives in sessionStorage, together with where the track had got to,
@@ -529,7 +544,7 @@ document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
     });
   }
 
-  function start() {
+  function start(allowSilent) {
     seekBack();
     audio.muted = false;
     audio.volume = 0;
@@ -545,7 +560,15 @@ document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
       if (!audio.muted) fadeTo(LEVEL, 700);
       remember();
     }).catch(function () {
-      /* the browser will not start with sound: start it silent, then unmute */
+      /* Coming back to the tab must never play silently: if the browser says
+         no, the transport tells the truth and the next press carries on. */
+      if (allowSilent === false) {
+        state.on = false;
+        paint();
+        remember();
+        return;
+      }
+      /* a fresh document after a real page load: start it silent, then unmute */
       audio.muted = true;
       var muted = audio.play();
       if (!muted || !muted.then) { state.on = false; paint(); remember(); return; }
@@ -576,7 +599,7 @@ document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
   }
 
   btn.addEventListener('click', function () {
-    if (state.on) stop(); else start();
+    if (state.on) stop(); else start(true);
   });
 
   audio.addEventListener('loadedmetadata', function () {
@@ -591,11 +614,173 @@ document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
     remember();
   });
 
-  window.addEventListener('pagehide', remember);
+  /* ---------- the tab goes away: stop; it comes back: pick it up ----------
+     Hiding the page pauses the track and the button says so. Coming back only
+     resumes what was playing before, and only if the browser will do it with
+     sound; otherwise the button stays honestly paused and the next press
+     carries on from the same second. */
+  var resumeWanted = false;
+
+  function pauseForHide() {
+    resumeWanted = !audio.paused;
+    state.at = audio.currentTime || state.at;
+    if (!audio.paused) audio.pause();
+    state.on = false;
+    paint();
+    remember();
+  }
+
+  function resumeAfterHide() {
+    if (!resumeWanted) return;
+    resumeWanted = false;
+    start(false);
+  }
+
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'hidden') remember();
+    if (document.visibilityState === 'hidden') pauseForHide();
+    else resumeAfterHide();
   });
+  window.addEventListener('pagehide', pauseForHide);
 
   paint();
-  if (state.on) start();
+  if (state.on) start(true);
+})();
+
+/* ------------------------------------- soft navigation: the riff never unloads
+   A full document load takes the audio element with it, so a plain internal
+   link is fetched and the page is swapped in place: same document, same
+   transport, same second of the track. Only plain same-origin links are
+   handled. Forms (posts, uploads), downloads, external hosts and the admin are
+   left to the browser exactly as they were. Anything that goes wrong on the
+   way — no fetch, a non-HTML answer, an error status, a page without the
+   transport — falls back to a normal navigation, so a link can never die. */
+(function () {
+  if (window.__BTR_SOFT_NAV__ === false) return;
+  if (!window.fetch || !window.DOMParser || !window.history || !window.history.pushState) return;
+  if (!document.querySelector('[data-riff-player]')) return;
+
+  var busy = false;
+
+  function leaveTo(url) {
+    window.location.href = url;
+  }
+
+  function ownPath(pathname) {
+    /* the admin runs its own inline scripts and uploads files; checkout and
+       logout are money and session flows. All of them keep the old behaviour. */
+    return /^\/(admin|checkout|logout|static|media)(\/|$)/.test(pathname);
+  }
+
+  function linkFrom(node) {
+    while (node && node.nodeType === 1) {
+      if (node.tagName === 'A') return node;
+      node = node.parentNode;
+    }
+    return null;
+  }
+
+  function targetOf(event) {
+    if (event.defaultPrevented) return null;
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null;
+    var link = linkFrom(event.target);
+    if (!link) return null;
+    if (link.target && link.target !== '_self') return null;
+    if (link.hasAttribute('download')) return null;
+    var raw = link.getAttribute('href');
+    if (!raw || raw.charAt(0) === '#') return null;
+    if (/^(mailto:|tel:|javascript:)/i.test(raw)) return null;
+    var url;
+    try { url = new URL(link.href, window.location.href); } catch (e) { return null; }
+    if (url.origin !== window.location.origin) return null;
+    if (ownPath(url.pathname)) return null;
+    /* same page, different hash: the browser's own scrolling is better */
+    if (url.pathname === window.location.pathname && url.search === window.location.search) return null;
+    return url;
+  }
+
+  function swap(doc, url, push) {
+    var player = document.querySelector('[data-riff-player]');
+    if (!player) { leaveTo(url); return; }
+
+    var skip = doc.querySelector('[data-riff-player]');
+    var incoming = document.createDocumentFragment();
+    Array.prototype.forEach.call(doc.body.childNodes, function (node) {
+      if (node === skip) return;
+      if (node.nodeType === 1 && node.tagName === 'SCRIPT') return;
+      incoming.appendChild(document.importNode(node, true));
+    });
+
+    /* the transport is never detached: it keeps playing through the swap */
+    Array.prototype.slice.call(document.body.childNodes).forEach(function (node) {
+      if (node !== player) document.body.removeChild(node);
+    });
+    document.body.insertBefore(incoming, player);
+    document.body.classList.remove('is-locked');
+
+    if (doc.title) document.title = doc.title;
+    document.documentElement.lang = doc.documentElement.getAttribute('lang') || 'en';
+    document.documentElement.dir = doc.documentElement.getAttribute('dir') || 'ltr';
+
+    if (push) {
+      try { window.history.pushState({ btrSoft: true }, '', url); } catch (e) {}
+    }
+
+    var hash = '';
+    try { hash = new URL(url, window.location.href).hash; } catch (e) {}
+    var spot = hash ? document.getElementById(hash.slice(1)) : null;
+    if (spot && spot.scrollIntoView) spot.scrollIntoView();
+    else if (!push && window.history.state && typeof window.history.state.btrScroll === 'number') {
+      window.scrollTo(0, window.history.state.btrScroll);
+    } else {
+      window.scrollTo(0, 0);
+    }
+
+    bootSite();
+  }
+
+  function go(url, push) {
+    if (busy) { leaveTo(url); return; }
+    busy = true;
+    if (push) {
+      try {
+        window.history.replaceState(
+          Object.assign({}, window.history.state || {}, { btrScroll: window.scrollY }),
+          '', window.location.href);
+      } catch (e) {}
+    }
+    var asked = new URL(url, window.location.href);
+    fetch(asked.href, {
+      credentials: 'same-origin',
+      redirect: 'follow',
+      headers: { 'X-Requested-With': 'soft-nav' }
+    }).then(function (response) {
+      if (!response.ok) throw new Error('status ' + response.status);
+      var type = response.headers.get('content-type') || '';
+      if (type.indexOf('text/html') === -1) throw new Error('not html');
+      return response.text().then(function (html) {
+        return { html: html, url: response.url || asked.href };
+      });
+    }).then(function (out) {
+      var doc = new DOMParser().parseFromString(out.html, 'text/html');
+      if (!doc.body || !doc.querySelector('main') || !doc.querySelector('[data-riff-player]')) {
+        throw new Error('unexpected page');
+      }
+      swap(doc, out.url, push);
+      busy = false;
+    }).catch(function () {
+      busy = false;
+      leaveTo(asked.href);
+    });
+  }
+
+  document.addEventListener('click', function (event) {
+    var url = targetOf(event);
+    if (!url) return;
+    event.preventDefault();
+    go(url.href, true);
+  });
+
+  window.addEventListener('popstate', function () {
+    go(window.location.href, false);
+  });
 })();
