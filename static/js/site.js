@@ -462,6 +462,93 @@ document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
   });
 })();
 
+
+  /* ---------- add to bag, without leaving the page ----------
+     The one form that may not reload: adding a shirt must not stop the track.
+     It posts with fetch and updates the bag count and the flash line in place.
+     The button is locked for the whole request, so a double tap cannot add
+     twice. A failure the server actually answered (a bad status, or an answer
+     that is not a page) falls back to the form's own submit, once. A request
+     that never got an answer is not retried at all: a slow shop must never add
+     the same shirt twice. Checkout, payment, the account forms and the admin
+     are left alone on purpose. */
+  (function () {
+    var form = document.querySelector('form[data-pdp][method="post"]');
+    if (!form) return;
+    if (!window.fetch || !window.FormData || !window.DOMParser) return;
+    if (!document.querySelector('[data-riff-player]')) return;
+    var action = (form.getAttribute('action') || '').toLowerCase();
+    if (/checkout|payment|admin|account|login|logout|signin|signout/.test(action)) return;
+
+    var busy = false;
+
+    function button() { return form.querySelector('button[type="submit"]'); }
+
+    function lock(on) {
+      var b = button();
+      busy = on;
+      if (!b) return;
+      b.disabled = on;
+      b.classList.toggle('is-loading', on);
+      if (on) b.setAttribute('aria-busy', 'true');
+      else b.removeAttribute('aria-busy');
+    }
+
+    function setBag(text) {
+      var badge = document.querySelector('.bag-link b');
+      if (badge && text) badge.textContent = text;
+    }
+
+    function showFlash(nodes) {
+      if (!nodes.length) return;
+      var host = document.querySelector('.flash-stack');
+      if (!host) {
+        var wrap = document.createElement('div');
+        wrap.className = 'wrap';
+        host = document.createElement('div');
+        host.className = 'flash-stack';
+        wrap.appendChild(host);
+        var main = document.getElementById('main');
+        if (main && main.parentNode) main.parentNode.insertBefore(wrap, main);
+        else document.body.insertBefore(wrap, document.body.firstChild);
+      }
+      host.innerHTML = '';
+      nodes.forEach(function (node) { host.appendChild(document.importNode(node, true)); });
+    }
+
+    form.addEventListener('submit', function (event) {
+      if (busy) { event.preventDefault(); return; }
+      event.preventDefault();
+      lock(true);
+
+      fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form),
+        credentials: 'same-origin',
+        redirect: 'follow',
+        headers: { 'X-Requested-With': 'soft-nav' }
+      }).then(function (response) {
+        if (!response.ok) throw new Error('status ' + response.status);
+        var type = response.headers.get('content-type') || '';
+        if (type.indexOf('text/html') === -1) throw new Error('not html');
+        return response.text();
+      }).then(function (html) {
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var badge = doc.querySelector('.bag-link b');
+        setBag(badge ? badge.textContent.trim() : '');
+        showFlash(Array.prototype.slice.call(doc.querySelectorAll('.flash')));
+        lock(false);
+      }).catch(function (err) {
+        lock(false);
+        var message = err && err.message ? String(err.message) : '';
+        /* the server answered and the add did not happen the way it should:
+           let the form do it the old way, exactly once */
+        if (message.indexOf('status ') === 0 || message === 'not html') {
+          form.submit();
+        }
+      });
+    });
+  })();
 } /* bootSite */
 
 bootSite();
