@@ -546,7 +546,7 @@ document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
       /* the browser will not start with sound: start it silent, then unmute */
       audio.muted = true;
       var muted = audio.play();
-      if (!muted || !muted.then) { state.on = false; paint(); return; }
+      if (!muted || !muted.then) { state.on = false; paint(); remember(); return; }
       muted.then(function () {
         state.on = true;
         paint();
@@ -554,8 +554,10 @@ document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
         unmuteOnGesture();
         remember();
       }).catch(function () {
+        /* this browser will not resume on its own: say so, keep the place */
         state.on = false;
         paint();
+        remember();
       });
     });
   }
