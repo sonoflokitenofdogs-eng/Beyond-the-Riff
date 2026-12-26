@@ -450,3 +450,148 @@ document.querySelectorAll('form[data-autosubmit]').forEach(function (form) {
     });
   });
 })();
+
+/* ------------------------------------- the riff: one small transport, no autoplay
+   The choice lives in sessionStorage, together with where the track had got to,
+   so moving from the shop to a product and back does not start it over. Nothing
+   ever plays before a press: on a fresh visit the button waits, and after a
+   navigation the browser is only asked to resume what the visitor already
+   started. If the browser refuses to resume with sound, it resumes muted and
+   comes back up on the first touch of the page. */
+(function () {
+  var wrap = document.querySelector('[data-riff-player]');
+  if (!wrap) return;
+  var audio = wrap.querySelector('[data-riff-audio]');
+  var btn = wrap.querySelector('[data-riff-toggle]');
+  if (!audio || !btn) return;
+
+  var KEY = 'btr-riff';
+  var LEVEL = 0.55;
+  var labelPlay = btn.getAttribute('data-label-play') || 'Play the riff';
+  var labelStop = btn.getAttribute('data-label-stop') || 'Stop the riff';
+  var state = { on: false, at: 0 };
+  var ramp = null;
+
+  try {
+    var saved = JSON.parse(window.sessionStorage.getItem(KEY) || 'null');
+    if (saved && typeof saved === 'object') state = { on: !!saved.on, at: Number(saved.at) || 0 };
+  } catch (e) {}
+
+  function remember() {
+    try {
+      window.sessionStorage.setItem(KEY, JSON.stringify({
+        on: state.on,
+        at: audio.currentTime || 0
+      }));
+    } catch (e) {}
+  }
+
+  function paint() {
+    wrap.classList.toggle('is-playing', state.on);
+    btn.setAttribute('aria-pressed', state.on ? 'true' : 'false');
+    btn.setAttribute('aria-label', state.on ? labelStop : labelPlay);
+    btn.setAttribute('title', state.on ? labelStop : labelPlay);
+  }
+
+  function fadeTo(target, ms, done) {
+    if (ramp) window.cancelAnimationFrame(ramp);
+    var from = audio.volume;
+    var started = 0;
+    if (!ms) { audio.volume = target; if (done) done(); return; }
+    function step(now) {
+      if (!started) started = now;
+      var p = Math.min(1, (now - started) / ms);
+      audio.volume = Math.max(0, Math.min(1, from + (target - from) * p));
+      if (p < 1) ramp = window.requestAnimationFrame(step);
+      else if (done) done();
+    }
+    ramp = window.requestAnimationFrame(step);
+  }
+
+  function seekBack() {
+    if (state.at > 0.5 && Math.abs(audio.currentTime - state.at) > 1.5) {
+      try { audio.currentTime = state.at; } catch (e) {}
+    }
+  }
+
+  function unmuteOnGesture() {
+    var events = ['pointerdown', 'touchstart', 'keydown', 'wheel'];
+    function unmute() {
+      audio.muted = false;
+      audio.volume = LEVEL;
+      events.forEach(function (name) {
+        window.removeEventListener(name, unmute, true);
+      });
+      remember();
+    }
+    events.forEach(function (name) {
+      window.addEventListener(name, unmute, { capture: true, passive: true });
+    });
+  }
+
+  function start() {
+    seekBack();
+    audio.muted = false;
+    audio.volume = 0;
+    var attempt = audio.play();
+    if (!attempt || !attempt.then) {
+      state.on = true; paint(); audio.volume = LEVEL; return;
+    }
+    attempt.then(function () {
+      state.on = true;
+      paint();
+      if (!audio.muted) fadeTo(LEVEL, 700);
+      remember();
+    }).catch(function () {
+      /* the browser will not start with sound: start it silent, then unmute */
+      audio.muted = true;
+      var muted = audio.play();
+      if (!muted || !muted.then) { state.on = false; paint(); return; }
+      muted.then(function () {
+        state.on = true;
+        paint();
+        audio.volume = LEVEL;
+        unmuteOnGesture();
+        remember();
+      }).catch(function () {
+        state.on = false;
+        paint();
+      });
+    });
+  }
+
+  function stop() {
+    state.on = false;
+    paint();
+    remember();
+    fadeTo(0, 260, function () {
+      audio.pause();
+      audio.muted = false;
+      audio.volume = LEVEL;
+    });
+  }
+
+  btn.addEventListener('click', function () {
+    if (state.on) stop(); else start();
+  });
+
+  audio.addEventListener('loadedmetadata', function () {
+    if (state.on) seekBack();
+  });
+
+  var lastWrite = 0;
+  audio.addEventListener('timeupdate', function () {
+    var now = Date.now();
+    if (now - lastWrite < 900) return;
+    lastWrite = now;
+    remember();
+  });
+
+  window.addEventListener('pagehide', remember);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') remember();
+  });
+
+  paint();
+  if (state.on) start();
+})();

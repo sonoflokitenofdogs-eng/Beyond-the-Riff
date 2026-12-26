@@ -285,7 +285,7 @@ def asset_version():
     deploy would keep the old CSS without this: the URL has to change with it.
     """
     stamp = []
-    for name in ("css/style.css", "js/site.js"):
+    for name in ("css/style.css", "css/blood.css", "js/site.js"):
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", name)
         try:
             stat = os.stat(path)

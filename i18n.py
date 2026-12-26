@@ -39,6 +39,8 @@ STRINGS = {
     "theme_dark": ("Dark mode", "الوضع الليلي"),
     "theme_light": ("Light mode", "الوضع النهاري"),
     "toggle_theme": ("Switch light and dark", "بدّل الوضع الليلي والنهاري"),
+    "music_play": ("Play the riff", "شغّل الريف"),
+    "music_stop": ("Stop the riff", "اقفل الريف"),
     "switch_language": ("Switch language", "غيّر اللغة"),
     "help": ("Help", "مساعدة"),
     "footer_blurb": (
